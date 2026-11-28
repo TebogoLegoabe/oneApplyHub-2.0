@@ -29,19 +29,23 @@ const MapLabel = ({ label }) => {
   return null;
 };
 
-/** Fits the view to a set of [lat, lng] points whenever `fitKey` changes. */
-export const FitToPoints = ({ points, fitKey, padding, maxZoom = 16 }) => {
+/**
+ * Fits the view to a set of [lat, lng] points whenever `fitKey` changes. `paddingBottom`
+ * keeps pins clear of anything laid over the bottom of the map (the phone card strip).
+ */
+export const FitToPoints = ({ points, fitKey, padding, paddingBottom = 0, maxZoom = 16 }) => {
   const map = useMap();
   useEffect(() => {
     const valid = (points || []).filter((point) => point && Number.isFinite(point[0]) && Number.isFinite(point[1]));
     if (!valid.length) return;
-    if (valid.length === 1) {
-      map.setView(valid[0], Math.min(maxZoom, 16), { animate: false });
-      return;
-    }
     // Less padding on narrow phone maps so the residences fill the screen.
     const pad = padding ?? (map.getSize().x < 640 ? 20 : 48);
-    map.fitBounds(L.latLngBounds(valid), { padding: [pad, pad], maxZoom, animate: false });
+    if (valid.length === 1) {
+      map.setView(valid[0], Math.min(maxZoom, 16), { animate: false });
+      if (paddingBottom) map.panBy([0, paddingBottom / 2], { animate: false });
+      return;
+    }
+    map.fitBounds(L.latLngBounds(valid), { paddingTopLeft: [pad, pad], paddingBottomRight: [pad, pad + paddingBottom], maxZoom, animate: false });
     // Refit only when the caller says the point set changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, fitKey]);

@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowUpDown, Building2, GraduationCap, LayoutGrid, List, LocateFixed, Map as MapIcon, Search, SlidersHorizontal, Wallet, X,
+  ArrowUpDown, Building2, GraduationCap, LayoutGrid, LocateFixed, Map as MapIcon, Search, SlidersHorizontal, Wallet, X,
 } from 'lucide-react';
 import { propertiesAPI } from '../services/api';
-import { useAuth } from '../context/AuthContext';
 import { useGeolocation } from '../hooks/useGeolocation';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { CAMPUS_BY_ID, CAMPUS_GROUPS, RADIUS_OPTIONS } from '../constants/campuses';
 import { PHOTOS } from '../constants/photos';
 import { MapFrame, PropertiesMap } from '../components/map';
+import { MapCarousel, MapModeShell, MapResultsList } from '../components/property/MapMode';
 import PropertyCard, { PropertyCardSkeleton } from '../components/property/PropertyCard';
 import { Alert, Button, Chip, EmptyState, Input, PageHeader, Select } from '../components/ui';
 import { cn } from '../utils/cn';
@@ -81,49 +81,6 @@ const DistanceFrom = ({ near, onChoose, locating, variant = 'dark', compact = fa
   </div>
 );
 
-/** Full-screen map for phones, with its own campus picker and a way back to the list. */
-const MobileMapLayer = ({ toolbar, onClose, children }) => {
-  const closeRef = useRef(null);
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    closeRef.current?.focus();
-    const onKeyDown = (event) => { if (event.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [onClose]);
-
-  return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-white animate-fade-in dark:bg-slate-950" role="dialog" aria-modal="true" aria-label="Map of residences">
-      <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2.5 dark:border-slate-800">
-        <button
-          ref={closeRef}
-          type="button"
-          onClick={onClose}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
-          aria-label="Back to the list"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </button>
-        {toolbar}
-      </div>
-      <div className="relative min-h-0 flex-1">{children}</div>
-      <div className="pointer-events-none absolute inset-x-0 bottom-6 z-[600] flex justify-center">
-        <button
-          type="button"
-          onClick={onClose}
-          className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-ink-950 px-5 py-3 text-sm font-semibold text-white shadow-float transition-transform active:scale-95 dark:bg-white dark:text-ink-950"
-        >
-          <List className="h-4 w-4" aria-hidden="true" />Show list
-        </button>
-      </div>
-    </div>
-  );
-};
-
 const FilterPill = ({ label, onRemove }) => (
   <li>
     <button
@@ -141,7 +98,6 @@ const PropertiesPage = () => {
   // The URL is the single source of truth for filters, so homepage search, campus links,
   // browser back/forward, and shared links all work.
   const [searchParams, setSearchParams] = useSearchParams();
-  const { isAuthenticated } = useAuth();
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const geo = useGeolocation();
 
@@ -247,6 +203,8 @@ const PropertiesPage = () => {
   const [hoverId, setHoverId] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [mapBounds, setMapBounds] = useState(null);
+  const [focus, setFocus] = useState(null);
   const mapRequest = useRef(0);
 
   useEffect(() => {
@@ -283,7 +241,22 @@ const PropertiesPage = () => {
   const activeFilterCount = FILTER_KEYS.filter((key) => key !== 'sort' && filters[key] && filters[key] !== 'all').length;
   // Filters hidden behind the "Filters" button on phones.
   const secondaryCount = [filters.university !== 'all', filters.type !== 'all', filters.min_price, filters.max_price, filters.nsfas, filters.sort !== 'recommended'].filter(Boolean).length;
-  const closeMobileMap = useCallback(() => updateFilters({ view: 'list' }), [updateFilters]);
+  const closeMap = useCallback(() => {
+    setMapBounds(null);
+    setSelectedId(null);
+    setFocus(null);
+    updateFilters({ view: 'list' });
+  }, [updateFilters]);
+  // Escape closes an open pin card first, then the map.
+  const escapeMap = useCallback(() => {
+    if (selectedId != null) setSelectedId(null);
+    else closeMap();
+  }, [selectedId, closeMap]);
+  // Swiping the phone carousel selects that residence and brings its pin into view.
+  const selectFromCarousel = useCallback((id) => {
+    setSelectedId(id);
+    setFocus({ id });
+  }, []);
   const originName = origin ? (origin.kind === 'me' ? 'your location' : CAMPUS_BY_ID[origin.id]?.name) : '';
 
   const pills = [
@@ -303,9 +276,22 @@ const PropertiesPage = () => {
       ? `${total} propert${total === 1 ? 'y' : 'ies'} found${origin && filters.max_km ? ` within ${filters.max_km} km of ${originName}` : ''}`
       : `${properties.length} propert${properties.length === 1 ? 'y' : 'ies'} on this page`;
 
-  const split = mapVisible && isDesktop;
-  const stickyTop = isAuthenticated ? 'lg:top-4 lg:h-[calc(100vh-2rem)]' : 'lg:top-20 lg:h-[calc(100vh-6rem)]';
-  const gridCols = split ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4';
+  const gridCols = 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4';
+
+  // Like booking sites, the results panel beside the map lists what is inside the visible area.
+  const inView = useMemo(() => (mapBounds
+    ? mapPoints.filter((point) => {
+      const lat = Number(point.latitude);
+      const lng = Number(point.longitude);
+      return lat >= mapBounds.south && lat <= mapBounds.north && lng >= mapBounds.west && lng <= mapBounds.east;
+    })
+    : mapPoints), [mapPoints, mapBounds]);
+
+  const sortOptions = SORT_OPTIONS.map(({ value, label }) => (
+    <option key={value} value={value} disabled={value === 'distance' && !origin}>
+      {value === 'recommended' && origin ? 'Recommended (nearest)' : label}{value === 'distance' && !origin ? ' — pick a campus' : ''}
+    </option>
+  ));
 
   const map = (
     <PropertiesMap
@@ -316,11 +302,71 @@ const PropertiesPage = () => {
       onHover={setHoverId}
       selectedId={selectedId}
       onSelect={setSelectedId}
+      onBoundsChange={isDesktop ? setMapBounds : undefined}
+      focus={focus}
+      preview={isDesktop ? 'popup' : 'none'}
+      fitPaddingBottom={isDesktop ? 0 : 140}
       unmapped={unmapped}
       scrollWheelZoom
       className="h-full w-full"
     />
   );
+
+  if (mapVisible) {
+    const toolbar = (
+      <div className="flex min-w-0 flex-1 items-center gap-2 lg:gap-3">
+        <div className="min-w-0 flex-1 lg:max-w-md">
+          <DistanceFrom near={filters.near} onChoose={chooseOrigin} locating={geo.status === 'loading'} variant="light" compact />
+        </div>
+        {isDesktop && origin && (
+          <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto" role="group" aria-label="Maximum distance">
+            <Chip active={!filters.max_km} onClick={() => updateFilters({ max_km: '' })}>Any distance</Chip>
+            {RADIUS_OPTIONS.map((km) => (
+              <Chip key={km} active={filters.max_km === String(km)} onClick={() => updateFilters({ max_km: String(km) })}>{km} km</Chip>
+            ))}
+          </div>
+        )}
+        {isDesktop && (
+          <Chip active={filters.nsfas} onClick={() => updateFilters({ nsfas: !filters.nsfas })} className="ml-auto">NSFAS only</Chip>
+        )}
+      </div>
+    );
+    const panelHeader = (
+      <>
+        <Select icon={ArrowUpDown} aria-label="Sort by" value={filters.sort} onChange={(event) => updateFilters({ sort: event.target.value })} wrapperClassName="mt-3">
+          {sortOptions}
+        </Select>
+        {pills.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Active filters">
+            {pills.map(({ key, label, patch }) => <FilterPill key={key} label={label} onRemove={() => updateFilters(patch)} />)}
+          </ul>
+        )}
+      </>
+    );
+    return (
+      <MapModeShell
+        onClose={closeMap}
+        onEscape={escapeMap}
+        toolbar={toolbar}
+        panel={isDesktop ? (
+          <MapResultsList
+            results={inView}
+            total={mapPoints.length}
+            loading={mapLoading}
+            origin={origin}
+            hoverId={hoverId}
+            selectedId={selectedId}
+            onHover={setHoverId}
+            header={panelHeader}
+            onClearFilters={clearFilters}
+          />
+        ) : null}
+      >
+        <MapFrame className="h-full w-full">{map}</MapFrame>
+        {!isDesktop && <MapCarousel results={mapPoints} origin={origin} selectedId={selectedId} onSwipeSelect={selectFromCarousel} />}
+      </MapModeShell>
+    );
+  }
 
   return (
     <div className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 lg:px-8">
@@ -390,11 +436,7 @@ const PropertiesPage = () => {
               <option value="house">House</option>
             </Select>
             <Select icon={ArrowUpDown} aria-label="Sort by" value={filters.sort} onChange={(event) => updateFilters({ sort: event.target.value })} wrapperClassName="col-span-2 lg:col-span-1">
-              {SORT_OPTIONS.map(({ value, label }) => (
-                <option key={value} value={value} disabled={value === 'distance' && !origin}>
-                  {value === 'recommended' && origin ? 'Recommended (nearest)' : label}{value === 'distance' && !origin ? ' — pick a campus' : ''}
-                </option>
-              ))}
+              {sortOptions}
             </Select>
           </div>
         </div>
@@ -481,8 +523,8 @@ const PropertiesPage = () => {
         )}
       </div>
 
-      <div className={cn(split && 'lg:grid lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-6')}>
-        <div className={cn(mapVisible && !isDesktop && 'hidden')}>
+      <div>
+        <div>
           {loading ? (
             <div className={cn('grid gap-4', gridCols)}>
               {Array.from({ length: 6 }).map((_, index) => <PropertyCardSkeleton key={index} />)}
@@ -490,14 +532,7 @@ const PropertiesPage = () => {
           ) : properties.length > 0 ? (
             <div className={cn('grid gap-4', gridCols)}>
               {properties.map((property) => (
-                <PropertyCard
-                  key={property.id}
-                  property={property}
-                  origin={origin}
-                  active={property.id === hoverId || property.id === selectedId}
-                  onHover={mapVisible ? setHoverId : undefined}
-                  headingLevel="h3"
-                />
+                <PropertyCard key={property.id} property={property} origin={origin} headingLevel="h3" />
               ))}
             </div>
           ) : (
@@ -528,25 +563,9 @@ const PropertiesPage = () => {
           </p>
         </div>
 
-        {split && (
-          <div>
-            <div className={cn('h-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 lg:sticky', stickyTop)}>
-              <MapFrame className="h-full w-full">{map}</MapFrame>
-            </div>
-          </div>
-        )}
       </div>
 
-      {mapVisible && !isDesktop && (
-        <MobileMapLayer
-          onClose={closeMobileMap}
-          toolbar={<DistanceFrom near={filters.near} onChoose={chooseOrigin} locating={geo.status === 'loading'} variant="light" compact />}
-        >
-          <MapFrame className="h-full w-full">{map}</MapFrame>
-        </MobileMapLayer>
-      )}
-
-      {!isDesktop && !mapVisible && (
+      {!isDesktop && (
         <div className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center">
           <button
             type="button"

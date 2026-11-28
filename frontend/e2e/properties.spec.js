@@ -97,25 +97,49 @@ test.describe('Find accommodation — list and filters', () => {
 });
 
 test.describe('Find accommodation — map', () => {
-  test('the list is the default and the map opens beside it', async ({ page }) => {
+  const mapDialog = (page) => page.getByRole('dialog', { name: 'Map of residences' });
+  const resultsPanel = (page) => mapDialog(page).getByRole('complementary', { name: 'Residences in this map area' });
+
+  test('the map opens full screen with a results panel beside it, like booking sites', async ({ page }) => {
     await page.goto('/properties');
     await expect(page.getByTestId('property-card').first()).toBeVisible();
     await expect(page.getByTestId('properties-map')).toHaveCount(0);
 
-    const layout = page.getByRole('group', { name: 'Layout' });
-    await layout.getByRole('button', { name: 'Map' }).click();
+    await page.getByRole('group', { name: 'Layout' }).getByRole('button', { name: 'Map' }).click();
     await expect(page).toHaveURL(/view=map/);
-    await expect(page.getByTestId('properties-map')).toBeVisible();
-    await expect(page.getByTestId('property-card').first()).toBeVisible(); // the list stays next to the map
+    const dialog = mapDialog(page);
+    await expect(dialog.getByTestId('properties-map')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Back to the list' })).toBeFocused();
 
-    await layout.getByRole('button', { name: 'List' }).click();
+    // Every pinned residence fits the first view, so the panel lists all 59 (3 have no pin yet).
+    const panel = resultsPanel(page);
+    await expect(panel.getByRole('heading', { level: 2 })).toHaveText('59 residences in this map area');
+    await expect(panel.getByTestId('map-list-card')).toHaveCount(59);
+    await expect(panel.getByText('59 on the map', { exact: false })).toBeVisible();
+
+    await dialog.getByRole('button', { name: 'Back to the list' }).click();
     await expect(page).not.toHaveURL(/view=/);
-    await expect(page.getByTestId('properties-map')).toHaveCount(0);
+    await expect(dialog).toBeHidden();
+    await expect(page.getByTestId('property-card').first()).toBeVisible();
+  });
+
+  test('the results panel follows the map as you zoom in', async ({ page }) => {
+    await page.goto('/properties?view=map');
+    const heading = resultsPanel(page).getByRole('heading', { level: 2 });
+    await expect(heading).toHaveText('59 residences in this map area');
+
+    const map = mapDialog(page).getByTestId('properties-map');
+    await map.getByRole('button', { name: 'Zoom in' }).click();
+    await map.getByRole('button', { name: 'Zoom in' }).click();
+    await expect(heading).not.toHaveText('59 residences in this map area');
+    const count = Number((await heading.innerText()).match(/^\d+/)[0]);
+    expect(count).toBeLessThan(59);
+    await expect(resultsPanel(page).getByTestId('map-list-card')).toHaveCount(count);
   });
 
   test('map view shows clustered pins plus campus and college markers', async ({ page }) => {
     await page.goto('/properties?view=map');
-    const map = page.getByTestId('properties-map');
+    const map = mapDialog(page).getByTestId('properties-map');
     await expect(map).toBeVisible();
     await expect(map.locator('.oah-pin, .oah-cluster').first()).toBeVisible();
     // 7 university campuses + 5 Braamfontein/Parktown colleges.
@@ -126,15 +150,15 @@ test.describe('Find accommodation — map', () => {
 
   test('the old split link still opens the map view', async ({ page }) => {
     await page.goto('/properties?view=split');
-    await expect(page.getByTestId('properties-map')).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Layout' }).getByRole('button', { name: 'Map' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(mapDialog(page).getByTestId('properties-map')).toBeVisible();
+    await expect(resultsPanel(page).getByTestId('map-list-card').first()).toBeVisible();
   });
 
   test('residences sharing a street-level pin spiderfy apart instead of stacking', async ({ page }) => {
     // All five Juta Street residences were geocoded to the same street midpoint.
     await page.goto('/properties?view=map&search=Juta');
-    await expect(resultHeading(page)).toHaveText('5 properties found');
-    const map = page.getByTestId('properties-map');
+    await expect(resultsPanel(page).getByRole('heading', { level: 2 })).toHaveText('5 residences in this map area');
+    const map = mapDialog(page).getByTestId('properties-map');
     const cluster = map.locator('.oah-cluster');
     await expect(cluster).toHaveCount(1);
     await expect(cluster).toHaveText('5');
@@ -144,26 +168,82 @@ test.describe('Find accommodation — map', () => {
     await expect(page.getByTestId('map-preview-card')).toContainText(/Juta|Nota Bene|Blackburn|Argon/);
   });
 
-  test('a pin opens a preview card that links to the residence', async ({ page }) => {
+  test('a pin opens a card with the photo on top that links to the residence', async ({ page }) => {
     await page.goto('/properties?view=map&search=Relytant');
-    const pin = page.getByTestId('properties-map').locator('.oah-pin');
+    const pin = mapDialog(page).getByTestId('properties-map').locator('.oah-pin');
     await expect(pin).toHaveCount(1);
     await pin.click();
     const preview = page.getByTestId('map-preview-card');
     await expect(preview).toContainText('South Point - Relytant');
     await expect(preview).toContainText(/R5[\s ]260/);
-    await preview.getByRole('link', { name: 'View' }).click();
+
+    // The photo spans the top of the card.
+    const photo = preview.locator('img');
+    await expect(photo).toHaveCount(1);
+    const [card, image] = [await preview.boundingBox(), await photo.boundingBox()];
+    expect(Math.abs(image.y - card.y)).toBeLessThan(2);
+    expect(Math.abs(image.width - card.width)).toBeLessThan(2);
+
+    // Its card in the results panel is highlighted too.
+    await expect(resultsPanel(page).getByTestId('map-list-card')).toHaveClass(/border-brand-600/);
+
+    await preview.getByRole('link', { name: 'View residence' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'South Point - Relytant' })).toBeVisible();
   });
 
-  test('hovering a card highlights its pin', async ({ page }) => {
+  test('clicking a pin scrolls its card into view in the results panel', async ({ page }) => {
+    await page.goto('/properties?view=map&near=wits-main&max_km=2');
+    const panel = resultsPanel(page);
+    await expect(panel.getByTestId('map-list-card').first()).toBeVisible();
+    const names = (await panel.getByTestId('map-list-card').locator('h3').allInnerTexts()).map((name) => name.trim());
+
+    // Of the pins on screen (clustered ones aren't) and not covered by a neighbour, pick the
+    // one whose card is furthest down the list.
+    const titles = await mapDialog(page).locator('.oah-pin-wrap').evaluateAll((pins) => pins
+      .filter((pin) => {
+        const box = pin.firstElementChild.getBoundingClientRect();
+        return pin.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+      })
+      .map((pin) => pin.getAttribute('title')));
+    let target = null;
+    let targetIndex = -1;
+    for (const title of titles) {
+      const index = names.findIndex((name) => title?.startsWith(`${name},`));
+      if (index > targetIndex) { targetIndex = index; target = title; }
+    }
+    expect(targetIndex).toBeGreaterThan(4);
+
+    // The marker wrapper is zero-sized; the visible pin is its child.
+    await mapDialog(page).locator(`.oah-pin-wrap[title="${target}"] .oah-pin`).click();
+    const card = panel.getByTestId('map-list-card').filter({ hasText: names[targetIndex] });
+    await expect(card).toHaveClass(/border-brand-600/);
+    await expect(card).toBeInViewport();
+  });
+
+  test('hovering a card in the results panel highlights its pin', async ({ page }) => {
     await page.goto('/properties?view=map&search=Relytant');
-    const pin = page.getByTestId('properties-map').locator('.oah-pin');
+    const pin = mapDialog(page).getByTestId('properties-map').locator('.oah-pin');
     await expect(pin).toHaveCount(1);
-    await page.getByTestId('property-card').hover();
+    await resultsPanel(page).getByTestId('map-list-card').hover();
     await expect(pin).toHaveClass(/is-active/);
-    await page.mouse.move(5, 5);
+    await page.mouse.move(700, 5);
     await expect(pin).not.toHaveClass(/is-active/);
+  });
+
+  test('Escape closes the photo card first, then the map', async ({ page }) => {
+    await page.goto('/properties?view=map&search=Relytant');
+    const dialog = mapDialog(page);
+    await dialog.getByTestId('properties-map').locator('.oah-pin').click();
+    const preview = page.getByTestId('map-preview-card');
+    await expect(preview).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(preview).toBeHidden();
+    await expect(dialog).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page).not.toHaveURL(/view=/);
   });
 });
 

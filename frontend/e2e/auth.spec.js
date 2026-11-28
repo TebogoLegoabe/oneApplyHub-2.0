@@ -24,8 +24,11 @@ test.describe('Accounts', () => {
 
     await page.getByRole('group', { name: 'Layout' }).getByRole('button', { name: 'Map' }).click();
     await expect(page).toHaveURL(/\/properties\?view=map/);
-    await expect(page.getByTestId('properties-map')).toBeVisible();
+    const mapLayer = page.getByRole('dialog', { name: 'Map of residences' });
+    await expect(mapLayer.getByTestId('properties-map')).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Browse Properties' })).toHaveAttribute('aria-current', 'page');
+    await mapLayer.getByRole('button', { name: 'Back to the list' }).click();
+    await expect(mapLayer).toBeHidden();
 
     await page.getByRole('button', { name: 'Log Out' }).click();
     await expect(page).toHaveURL(/\/$/);

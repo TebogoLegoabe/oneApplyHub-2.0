@@ -8,7 +8,7 @@ import { formatDistance, formatMinutes, walkBand } from '../../utils/geo';
  * Property photo with a quiet neutral fallback. Listing photos are hot-linked from
  * residence websites, so a broken or blocked image falls back instead of showing an icon.
  */
-export const PropertyImage = ({ property, src = property?.primary_image_url, alt = '', className, imgClassName, iconClassName }) => {
+export const PropertyImage = ({ property, src = property?.primary_image_url, alt = '', className, imgClassName, iconClassName, showLabel = true }) => {
   const [failedSrc, setFailedSrc] = useState(null);
   if (src && failedSrc !== src) {
     return (
@@ -26,7 +26,7 @@ export const PropertyImage = ({ property, src = property?.primary_image_url, alt
   return (
     <div className={cn('flex h-full w-full flex-col items-center justify-center gap-1.5 bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500', className)} aria-hidden="true">
       <Building2 className={cn('h-9 w-9', iconClassName)} strokeWidth={1.5} />
-      <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Photo coming soon</span>
+      {showLabel && <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Photo coming soon</span>}
     </div>
   );
 };
@@ -79,7 +79,7 @@ export const DistanceBadge = ({ travel, className, size = 'md', showLabel = true
   return (
     <span
       className={cn(
-        'inline-flex max-w-full items-center gap-1.5 rounded-full font-bold ring-1 ring-inset',
+        'inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full font-bold ring-1 ring-inset',
         BAND_STYLES[band] || BAND_STYLES.ok,
         size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs',
         className,
