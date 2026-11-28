@@ -165,6 +165,17 @@
   display: none;
 }
 
+/* Pin card: a Leaflet popup restyled as a plain card with the photo edge to edge. */
+.oah-map .oah-popup .leaflet-popup-content-wrapper {
+  @apply overflow-hidden rounded-xl bg-white p-0 text-slate-900 shadow-float dark:bg-slate-900 dark:text-white;
+}
+.oah-map .oah-popup .leaflet-popup-content {
+  margin: 0;
+}
+.oah-map .oah-popup .leaflet-popup-tip {
+  @apply bg-white shadow-none dark:bg-slate-900;
+}
+
 /* Price pins for residences. The dot shows which students a residence serves. */
 .oah-pin {
   @apply relative flex -translate-x-1/2 -translate-y-full cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 shadow-md transition-transform duration-150;
@@ -199,6 +210,10 @@
 /* Clusters of residences. */
 .oah-cluster {
   @apply flex h-full w-full items-center justify-center rounded-full border-2 border-white bg-brand-700 text-sm font-bold text-white shadow-md;
+}
+/* The cluster holding the residence being hovered in the results list. */
+.oah-cluster-wrap.is-active .oah-cluster {
+  @apply bg-ink-950 ring-4 ring-gold-300/90;
 }
 .oah-cluster-wrap::before {
   content: '';
