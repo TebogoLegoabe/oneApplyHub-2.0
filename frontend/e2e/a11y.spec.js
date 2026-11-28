@@ -1,5 +1,5 @@
 const AxeBuilder = require('@axe-core/playwright').default;
-const { test, expect, API } = require('./fixtures');
+const { test, expect, API, STUDENT, login } = require('./fixtures');
 
 /**
  * Automated WCAG 2.1 A/AA checks with axe-core. Leaflet's tile and marker panes are
@@ -40,6 +40,15 @@ test.describe('Accessibility (axe-core, WCAG 2.1 AA)', () => {
       await scan(page);
     });
   }
+
+  test('profile page has no serious violations', async ({ page }) => {
+    await login(page, STUDENT);
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.goto('/profile');
+    await expect(page.getByRole('heading', { level: 1, name: 'Your profile' })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await scan(page);
+  });
 
   test('property detail page has no serious violations', async ({ page, request }) => {
     await page.goto(`/properties/${await propertyId(request, 'Braamfontein Gate')}`);

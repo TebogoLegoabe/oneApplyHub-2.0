@@ -1,154 +1,111 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { Link } from 'react-router-dom';
-import { ThumbsUp, CalendarDays, Search, MessageSquare, Star, Building2, ArrowUpDown } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ArrowUpDown, MessageSquare, Search, X } from 'lucide-react';
 import { reviewsAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useHelpfulVotes } from '../hooks/useHelpfulVotes';
-import { formatDate, getRatingBadge, getUniversityCode } from '../utils/format';
-import { Alert, Badge, Button, CtaBand, EmptyState, Input, PageHeader, Select, Skeleton, useToast } from '../components/ui';
 import { PHOTOS } from '../constants/photos';
-import { cn } from '../utils/cn';
+import { REVIEW_SORTS } from '../constants/reviews';
+import ReviewCard from '../components/reviews/ReviewCard';
+import ReviewsSummary from '../components/reviews/ReviewsSummary';
+import { Alert, Button, CtaBand, EmptyState, Input, PageHeader, Select, Skeleton, useToast } from '../components/ui';
 
-const INITIAL_FILTERS = { university: 'all', rating: 'all', search: '', page: 1 };
-const PER_PAGE = 12;
+const PER_PAGE = 10;
 const SEARCH_DEBOUNCE_MS = 400;
-
-const StatTile = ({ icon: Icon, value, label }) => (
-  <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 dark:bg-slate-900">
-    <div className="min-w-0">
-      <p className="text-2xl font-bold leading-none text-slate-950 dark:text-white">{value}</p>
-      <p className="mt-1 truncate text-xs font-medium text-slate-500 dark:text-slate-400">{label}</p>
-    </div>
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
-      <Icon className="h-5 w-5" aria-hidden="true" />
-    </span>
-  </div>
-);
-
-const ReviewCard = ({ review, onHelpful, helpfulMarked, helpfulPending }) => {
-  const rating = review.overall_rating || review.rating;
-  const authorName = review.anonymous ? 'Anonymous student' : (review.author || review.user?.name || 'Anonymous');
-  const initial = review.anonymous ? 'A' : authorName.charAt(0).toUpperCase();
-  const recommends = review.recommend || review.would_recommend;
-  const propertyName = review.property_name || review.property?.title || 'Property';
-
-  return (
-    <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-card transition-colors hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700 sm:p-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">{initial}</span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-slate-950 dark:text-white">{authorName}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {[review.author_year || review.user?.year_of_study || 'Student', getUniversityCode(review.author_university || review.user?.university)].filter(Boolean).join(' · ')}
-            </p>
-            <Link to={`/properties/${review.property_id}`} className="mt-0.5 inline-block truncate text-xs font-semibold text-brand-700 transition-colors hover:text-brand-800 dark:text-brand-300">
-              {propertyName}
-            </Link>
-          </div>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-          <span className={cn('rounded-full px-2.5 py-1 text-xs font-bold ring-1 ring-inset ring-black/5 dark:ring-white/10', getRatingBadge(rating))}>{rating}/5 ★</span>
-          <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
-            <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />{formatDate(review.created_at)}
-          </span>
-        </div>
-      </div>
-
-      <p className="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{review.review_text || review.comment || 'No review text available.'}</p>
-
-      <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
-        <Badge tone={recommends ? 'success' : 'danger'}>{recommends ? 'Recommends' : 'Does not recommend'}</Badge>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onHelpful(review.id)}
-            disabled={helpfulMarked || helpfulPending}
-            aria-pressed={helpfulMarked}
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed',
-              helpfulMarked
-                ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300'
-                : 'text-slate-500 hover:bg-slate-100 hover:text-brand-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-brand-300',
-            )}
-          >
-            <ThumbsUp className={cn('h-3.5 w-3.5', helpfulMarked && 'fill-current')} aria-hidden="true" />
-            {helpfulMarked ? 'Marked helpful' : 'Helpful'} · {review.helpful_count || 0}
-          </button>
-          <Button to={`/properties/${review.property_id}`} variant="ghost" size="sm">View property</Button>
-        </div>
-      </div>
-    </article>
-  );
-};
+const SORT_VALUES = REVIEW_SORTS.map(({ value }) => value);
 
 const ReviewsPage = () => {
   const { isAuthenticated } = useAuth();
   const toast = useToast();
-  const [reviews, setReviews] = useState([]);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // The URL holds the filters, so shared links, refreshes and back/forward all keep them.
+  const filters = useMemo(() => ({
+    search: searchParams.get('q') || '',
+    university: searchParams.get('university') || 'all',
+    rating: searchParams.get('rating') || 'all',
+    sort: SORT_VALUES.includes(searchParams.get('sort')) ? searchParams.get('sort') : 'newest',
+    page: Math.max(1, Number(searchParams.get('page')) || 1),
+  }), [searchParams]);
+
+  const update = useCallback((patch) => {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      Object.entries(patch).forEach(([key, value]) => {
+        const isDefault = value === '' || value === 'all' || value == null
+          || (key === 'sort' && value === 'newest') || (key === 'page' && Number(value) <= 1);
+        if (isDefault) next.delete(key);
+        else next.set(key, String(value));
+      });
+      // Any change other than paging starts again from the first page.
+      if (!('page' in patch)) next.delete('page');
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+
+  // Search box: commits to the URL after a pause. It only takes the URL's value when that
+  // really differs, so a trailing space the student is still typing isn't wiped.
+  const [searchInput, setSearchInput] = useState(filters.search);
+  const searchTimer = useRef(null);
+  useEffect(() => {
+    setSearchInput((current) => (current.trim() === filters.search ? current : filters.search));
+  }, [filters.search]);
+  useEffect(() => () => clearTimeout(searchTimer.current), []);
+  const changeSearch = (value) => {
+    setSearchInput(value);
+    clearTimeout(searchTimer.current);
+    searchTimer.current = setTimeout(() => update({ q: value.trim() }), SEARCH_DEBOUNCE_MS);
+  };
+
+  const [data, setData] = useState({ reviews: [], total: 0, totalPages: 1, summary: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [filters, setFilters] = useState(INITIAL_FILTERS);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalReviews, setTotalReviews] = useState(0);
-  const [searchInput, setSearchInput] = useState('');
-  const debounceTimer = useRef(null);
-
-  const onCounted = useCallback((reviewId, helpfulCount) => {
-    setReviews((previous) => previous.map((review) => (review.id === reviewId ? { ...review, helpful_count: helpfulCount } : review)));
-  }, []);
-  const onHelpfulError = useCallback((message) => toast.error(message), [toast]);
-  const { markHelpful, hasMarked, isPending } = useHelpfulVotes({ isAuthenticated, onCounted, onError: onHelpfulError });
+  const requestRef = useRef(0);
 
   const fetchReviews = useCallback(async () => {
+    const requestId = ++requestRef.current;
     setLoading(true);
     setError(null);
     try {
-      const params = { page: filters.page, per_page: PER_PAGE };
+      const params = { page: filters.page, per_page: PER_PAGE, sort: filters.sort };
       if (filters.university !== 'all') params.university = filters.university;
       if (filters.rating !== 'all') params.min_rating = filters.rating;
       if (filters.search) params.search = filters.search;
-      const { data } = await reviewsAPI.getAllReviews(params);
-      if (data.reviews) {
-        setReviews(data.reviews);
-        setTotalPages(data.total_pages || 1);
-        setTotalReviews(data.total || data.reviews.length);
-      } else if (Array.isArray(data)) {
-        setReviews(data);
-        setTotalPages(1);
-        setTotalReviews(data.length);
-      } else {
-        setReviews([]);
-        setTotalPages(1);
-        setTotalReviews(0);
-      }
+      const response = await reviewsAPI.getAllReviews(params);
+      if (requestId !== requestRef.current) return;
+      const reviews = response.data.reviews || [];
+      setData({
+        reviews,
+        total: response.data.total ?? reviews.length,
+        totalPages: response.data.total_pages || 1,
+        summary: response.data.summary || null,
+      });
     } catch (err) {
+      if (requestId !== requestRef.current) return;
       setError(err.response?.data?.error || 'We could not load reviews right now.');
-      setReviews([]);
+      setData((previous) => ({ ...previous, reviews: [] }));
     } finally {
-      setLoading(false);
+      if (requestId === requestRef.current) setLoading(false);
     }
   }, [filters]);
 
   useEffect(() => { fetchReviews(); }, [fetchReviews]);
 
-  useEffect(() => {
-    clearTimeout(debounceTimer.current);
-    debounceTimer.current = setTimeout(() => {
-      setFilters((previous) => (previous.search === searchInput.trim() ? previous : { ...previous, search: searchInput.trim(), page: 1 }));
-    }, SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(debounceTimer.current);
-  }, [searchInput]);
+  const onCounted = useCallback((reviewId, helpfulCount) => {
+    setData((previous) => ({
+      ...previous,
+      reviews: previous.reviews.map((review) => (review.id === reviewId ? { ...review, helpful_count: helpfulCount } : review)),
+    }));
+  }, []);
+  const onHelpfulError = useCallback((message) => toast.error(message), [toast]);
+  const { markHelpful, hasMarked, isPending } = useHelpfulVotes({ isAuthenticated, onCounted, onError: onHelpfulError });
 
-  const handleFilterChange = (key, value) => setFilters((previous) => ({ ...previous, [key]: value, page: key === 'page' ? value : 1 }));
-  const resetFilters = () => { setFilters(INITIAL_FILTERS); setSearchInput(''); };
-
-  const averageRating = reviews.length > 0
-    ? (reviews.reduce((sum, review) => sum + (review.overall_rating || review.rating || 0), 0) / reviews.length).toFixed(1)
-    : '—';
-  const recommendationCount = reviews.filter((review) => review.recommend || review.would_recommend).length;
-  const propertiesReviewedCount = new Set(reviews.map((review) => review.property_id || review.property_name)).size;
   const hasActiveFilters = filters.university !== 'all' || filters.rating !== 'all' || Boolean(filters.search);
+  const clearFilters = () => {
+    clearTimeout(searchTimer.current);
+    setSearchInput('');
+    update({ q: '', university: 'all', rating: 'all' });
+  };
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 lg:px-8 lg:py-6">
@@ -156,33 +113,38 @@ const ReviewsPage = () => {
         eyebrow="Student reviews"
         icon={MessageSquare}
         title="Accommodation reviews"
-        description="Read student feedback about safety, value, management, location, and overall experience."
+        description="Honest reviews from Wits, UJ and college students about safety, value, management, location and everyday life in each residence."
         image={PHOTOS.witsGreatHall}
         className="mb-4"
       />
 
-      <section className="mb-4 rounded-xl border border-slate-200 bg-white p-3 shadow-card dark:border-slate-800 dark:bg-slate-900 sm:p-4" aria-label="Filters">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+      <ReviewsSummary summary={data.summary} loading={loading} />
+
+      <section className="my-4 rounded-xl border border-slate-200 bg-white p-3 shadow-card dark:border-slate-800 dark:bg-slate-900 sm:p-4" aria-label="Filters">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
           <Input
             icon={Search}
             type="search"
             aria-label="Search reviews or properties"
-            placeholder="Search reviews or properties"
-            wrapperClassName="md:col-span-2"
+            placeholder="Search reviews or residences"
+            wrapperClassName="sm:col-span-2 lg:col-span-1"
             value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
+            onChange={(event) => changeSearch(event.target.value)}
           />
-          <Select aria-label="University" value={filters.university} onChange={(event) => handleFilterChange('university', event.target.value)}>
+          <Select aria-label="University" value={filters.university} onChange={(event) => update({ university: event.target.value })}>
             <option value="all">All universities</option>
             <option value="wits">Wits students</option>
             <option value="uj">UJ students</option>
           </Select>
-          <Select aria-label="Minimum rating" value={filters.rating} onChange={(event) => handleFilterChange('rating', event.target.value)}>
+          <Select aria-label="Minimum rating" value={filters.rating} onChange={(event) => update({ rating: event.target.value })}>
             <option value="all">All ratings</option>
-            <option value="4">4+ stars</option>
-            <option value="3">3+ stars</option>
-            <option value="2">2+ stars</option>
-            <option value="1">1+ stars</option>
+            <option value="4">4 stars and up</option>
+            <option value="3">3 stars and up</option>
+            <option value="2">2 stars and up</option>
+            <option value="1">1 star and up</option>
+          </Select>
+          <Select icon={ArrowUpDown} aria-label="Sort reviews" value={filters.sort} onChange={(event) => update({ sort: event.target.value })} wrapperClassName="sm:col-span-2 lg:col-span-1">
+            {REVIEW_SORTS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
           </Select>
         </div>
       </section>
@@ -191,57 +153,62 @@ const ReviewsPage = () => {
         <Alert tone="error" className="mb-4" action={<Button size="sm" variant="danger" onClick={fetchReviews}>Retry</Button>}>{error}</Alert>
       )}
 
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={MessageSquare} value={totalReviews} label="Reviews" />
-        <StatTile icon={Star} value={averageRating === '—' ? '—' : `${averageRating} / 5`} label="Average on this page" />
-        <StatTile icon={ThumbsUp} value={recommendationCount} label="Recommendations" />
-        <StatTile icon={Building2} value={propertiesReviewedCount} label="Properties" />
-      </div>
-
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="text-lg font-bold text-slate-950 dark:text-white sm:text-xl">Recent reviews</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400" aria-live="polite">{totalReviews} review{totalReviews === 1 ? '' : 's'} found</p>
+          <h2 className="text-lg font-bold text-slate-950 dark:text-white sm:text-xl">Student reviews</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400" aria-live="polite">
+            {loading ? 'Loading reviews…' : `${data.total} review${data.total === 1 ? '' : 's'} found`}
+          </p>
         </div>
-        <p className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-          <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />Latest first
-        </p>
+        {hasActiveFilters && (
+          <Button variant="ghost" size="sm" onClick={clearFilters}>
+            <X className="h-3.5 w-3.5" aria-hidden="true" />Clear filters
+          </Button>
+        )}
       </div>
 
-      {loading ? (
+      {loading && !data.reviews.length ? (
         <div className="space-y-3" aria-busy="true">
-          {Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-40 rounded-xl" />)}
+          {Array.from({ length: 3 }).map((_, index) => <Skeleton key={index} className="h-48 rounded-xl" />)}
         </div>
-      ) : reviews.length > 0 ? (
-        <div className="space-y-3">
-          {reviews.map((review) => (
-            <ReviewCard key={review.id} review={review} onHelpful={markHelpful} helpfulMarked={hasMarked(review.id)} helpfulPending={isPending(review.id)} />
+      ) : data.reviews.length > 0 ? (
+        <ul className="space-y-3" aria-busy={loading}>
+          {data.reviews.map((review) => (
+            <li key={review.id}>
+              <ReviewCard
+                review={review}
+                showProperty
+                onHelpful={markHelpful}
+                helpfulMarked={hasMarked(review.id)}
+                helpfulPending={isPending(review.id)}
+              />
+            </li>
           ))}
-        </div>
+        </ul>
       ) : (
         <div className="rounded-xl border border-slate-200 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900">
           <EmptyState
             icon={Search}
             title="No reviews found"
-            description={hasActiveFilters ? 'Try adjusting your search or filters.' : 'Reviews will appear here once students share their experiences.'}
-            action={hasActiveFilters ? <Button onClick={resetFilters}>Clear filters</Button> : <Button to="/properties" variant="secondary">Browse properties</Button>}
+            description={hasActiveFilters ? 'Try another search or fewer filters.' : 'Reviews will appear here once students share their experiences.'}
+            action={hasActiveFilters ? <Button onClick={clearFilters}>Clear filters</Button> : <Button to="/properties" variant="secondary">Browse residences</Button>}
           />
         </div>
       )}
 
-      {totalPages > 1 && (
+      {data.totalPages > 1 && (
         <nav className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row" aria-label="Pagination">
-          <Button variant="secondary" onClick={() => handleFilterChange('page', Math.max(1, filters.page - 1))} disabled={filters.page === 1} className="w-full sm:w-auto">Previous</Button>
-          <span className="text-sm font-medium text-slate-500 dark:text-slate-400">Page {filters.page} of {totalPages}</span>
-          <Button variant="secondary" onClick={() => handleFilterChange('page', Math.min(totalPages, filters.page + 1))} disabled={filters.page === totalPages} className="w-full sm:w-auto">Next</Button>
+          <Button variant="secondary" onClick={() => update({ page: filters.page - 1 })} disabled={filters.page <= 1} className="w-full sm:w-auto">Previous</Button>
+          <span className="text-sm font-medium text-slate-500 dark:text-slate-400">Page {filters.page} of {data.totalPages}</span>
+          <Button variant="secondary" onClick={() => update({ page: filters.page + 1 })} disabled={filters.page >= data.totalPages} className="w-full sm:w-auto">Next</Button>
         </nav>
       )}
 
       <CtaBand
         className="mt-6"
-        title="Share your accommodation experience"
-        description="Help fellow students make better accommodation decisions."
-        action={<Button to="/properties" variant="inverse">Find a property to review</Button>}
+        title="Lived in one of these residences?"
+        description="Your review helps the next student choose well. Find your residence and share what it's really like."
+        action={<Button to="/properties" variant="inverse">Find your residence</Button>}
       />
     </div>
   );

@@ -35,6 +35,7 @@ const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const StudentApplicationPage = lazy(() => import('./pages/StudentApplicationPage'));
 const CreateReviewPage = lazy(() => import('./pages/CreateReviewPage'));
 const MFASetupPage = lazy(() => import('./pages/MFASetupPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const PropertyAdminsPage = lazy(() => import('./pages/PropertyAdminsPage'));
 const PropertyRoomsPage = lazy(() => import('./pages/PropertyRoomsPage'));
@@ -61,6 +62,7 @@ const AppRoutes = () => (
       <Route path="/properties/:id/review" element={<ProtectedRoute><CreateReviewPage /></ProtectedRoute>} />
       <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
       <Route path="/mfa-setup" element={<ProtectedRoute><MFASetupPage /></ProtectedRoute>} />
+      <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
       <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
       <Route path="/admin/property-admins" element={<AdminRoute><PropertyAdminsPage /></AdminRoute>} />
       <Route path="/admin/properties/:id/rooms" element={<AdminRoute><PropertyRoomsPage /></AdminRoute>} />

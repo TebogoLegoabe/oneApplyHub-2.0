@@ -46,7 +46,11 @@ jest.mock('./services/api', () => {
     },
     reviewsAPI: {
       getReviews: () => ok({ reviews: [review] }),
-      getAllReviews: () => ok({ reviews: [review], total: 1, total_pages: 1 }),
+      getAllReviews: () => ok({
+        reviews: [{ ...review, value_rating: 4, location_rating: 5 }], total: 1, total_pages: 1, sort: 'newest',
+        summary: { count: 1, average: 4, recommend_pct: 100, distribution: { 1: 0, 2: 0, 3: 0, 4: 1, 5: 0 }, categories: { value: 4, location: 5, safety: null, cleanliness: null, management: null, facilities: null } },
+      }),
+      getUserStats: () => ok({ stats: { reviewsCount: 1, avgRating: 4, helpfulVotes: 3 }, recent_reviews: [{ id: 7, property_id: 1, property_name: 'Braam Heights', overall_rating: 4, review_text: 'Great location.', approved: false, recommend: true, helpful_count: 3, created_at: '2026-02-01T10:00:00Z' }] }),
       createReview: () => ok({}),
       markHelpful: () => ok({ helpful_count: 4 }),
       getDashboardStats: () => ok({
@@ -96,6 +100,7 @@ jest.mock('./context/AuthContext', () => {
     googleLogin: async () => ({ success: true }),
     refreshUser: async () => {},
     changePassword: async () => ({ success: true }),
+    updateProfile: async () => ({ success: true }),
     updateProfilePicture: async () => ({ success: true }),
   });
   return {
@@ -128,6 +133,7 @@ const PAGES = {
   DashboardPage: require('./pages/DashboardPage').default,
   StudentApplicationPage: require('./pages/StudentApplicationPage').default,
   MFASetupPage: require('./pages/MFASetupPage').default,
+  ProfilePage: require('./pages/ProfilePage').default,
   CreateReviewPage: require('./pages/CreateReviewPage').default,
   AdminDashboard: require('./pages/AdminDashboard').default,
   PropertyAdminsPage: require('./pages/PropertyAdminsPage').default,
@@ -177,6 +183,7 @@ describe('public pages render (signed out)', () => {
     if (name === 'HomePage') await screen.findByText('24+');
     if (name === 'BursaryPage') await screen.findByText('NSFAS Bursary');
     if (name === 'OpportunitiesPage') await screen.findByText('Software Intern');
+    if (name === 'ReviewsPage') { await screen.findByText('Overall rating'); await screen.findByText('1 review found'); }
     expect(collect()).toEqual([]);
   });
 
@@ -194,13 +201,14 @@ describe('authenticated pages render', () => {
   const student = { id: 1, name: 'Thandi Nkosi', email: 't@example.com', verified: true, year_of_study: '2nd Year', faculty: 'Science', mfa_enabled: false };
   beforeEach(() => __setUser(student));
 
-  test.each(['DashboardPage', 'StudentApplicationPage', 'MFASetupPage', 'CreateReviewPage', 'ForcedPasswordChangePage'])('%s', async (name) => {
+  test.each(['DashboardPage', 'StudentApplicationPage', 'MFASetupPage', 'CreateReviewPage', 'ForcedPasswordChangePage', 'ProfilePage'])('%s', async (name) => {
     const collect = noConsoleErrors();
     const Page = PAGES[name];
     mount(<Page />, name === 'CreateReviewPage' ? '/properties/1/review' : '/');
     await waitFor(() => expect(document.body.textContent.length).toBeGreaterThan(20));
     if (name === 'DashboardPage') await screen.findByText('Welcome back, Thandi');
     if (name === 'StudentApplicationPage') await screen.findByText('Choose application type');
+    if (name === 'ProfilePage') { await screen.findByText('Personal details'); await screen.findByText('Awaiting approval'); }
     if (name === 'CreateReviewPage') { await screen.findByText('Our review standard'); fireEvent.click(screen.getByText('I understand')); await screen.findByText('Write a review'); }
     expect(collect()).toEqual([]);
   });

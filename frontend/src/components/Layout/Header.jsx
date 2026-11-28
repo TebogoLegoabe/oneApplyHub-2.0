@@ -127,13 +127,13 @@ const Header = () => {
               {themeToggle}
               {isAuthenticated ? (
                 <>
-                  <div className="ml-1 flex items-center gap-2.5 border-l border-slate-200 pl-3 dark:border-slate-700">
+                  <Link to="/profile" className="ml-1 flex items-center gap-2.5 rounded-lg border-l border-slate-200 py-1 pl-3 pr-2 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-white/[0.07]" title="Your profile">
                     <UserAvatar user={user} />
-                    <div className="leading-tight">
-                      <p className="text-sm font-semibold text-slate-800 dark:text-white">{user?.name?.split(' ')[0]}</p>
-                      {user?.verified && <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">Verified</p>}
-                    </div>
-                  </div>
+                    <span className="leading-tight">
+                      <span className="block text-sm font-semibold text-slate-800 dark:text-white">{user?.name?.split(' ')[0]}</span>
+                      <span className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400">Your profile</span>
+                    </span>
+                  </Link>
                   <button
                     type="button"
                     onClick={handleLogout}
@@ -192,13 +192,13 @@ const Header = () => {
               <div className="mt-2 border-t border-slate-100 px-1 pt-3 dark:border-slate-800">
                 {isAuthenticated ? (
                   <div className="flex items-center justify-between gap-3 px-2 py-1">
-                    <div className="flex min-w-0 items-center gap-3">
+                    <Link to="/profile" onClick={() => setMobileOpen(false)} className="flex min-w-0 items-center gap-3 rounded-lg">
                       <UserAvatar user={user} size="md" />
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-slate-800 dark:text-white">{user?.name}</p>
-                        <p className="truncate text-xs text-slate-500 dark:text-slate-400">{user?.verified ? 'Verified account' : 'Unverified account'}</p>
-                      </div>
-                    </div>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold text-slate-800 dark:text-white">{user?.name}</span>
+                        <span className="block truncate text-xs text-slate-500 dark:text-slate-400">View your profile</span>
+                      </span>
+                    </Link>
                     <button
                       type="button"
                       onClick={handleLogout}

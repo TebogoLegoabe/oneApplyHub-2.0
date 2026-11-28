@@ -98,16 +98,20 @@ def seed():
     db.session.add_all([student, reviewer, admin])
     db.session.flush()
 
+    # Category scores: value, location, safety, cleanliness, management, facilities.
     reviews = [
-        (student, 'Braamfontein Gate', 5, 'Five minutes to class and the security team is excellent. WiFi is quick.', 'Close to campus', 'Lifts can be slow'),
-        (reviewer, 'Braamfontein Gate', 4, 'Good value for Braamfontein and the study rooms are quiet at night.', 'Study rooms', 'Busy laundry on Sundays'),
-        (student, 'Campus Africa - Rennie House', 4, 'Friendly management and an easy walk to the Wits main gate.', 'Management', 'Small kitchens'),
-        (reviewer, 'Thrive Living - Kingsway Place', 3, 'Convenient for UJ Kingsway but noisy on weekends.', 'Walk to UJ', 'Noise'),
+        (student, 'Braamfontein Gate', 5, 'Five minutes to class and the security team is excellent. WiFi is quick.', 'Close to campus', 'Lifts can be slow', (4, 5, 5, 4, 4, 5), 0),
+        (reviewer, 'Braamfontein Gate', 4, 'Good value for Braamfontein and the study rooms are quiet at night.', 'Study rooms', 'Busy laundry on Sundays', (5, 4, 4, 4, 3, 4), 3),
+        (student, 'Campus Africa - Rennie House', 4, 'Friendly management and an easy walk to the Wits main gate.', 'Management', 'Small kitchens', (4, 5, 4, 4, 5, 3), 1),
+        (reviewer, 'Thrive Living - Kingsway Place', 3, 'Convenient for UJ Kingsway but noisy on weekends.', 'Walk to UJ', 'Noise', (3, 4, 3, 3, 3, 3), 0),
     ]
-    for author, property_name, rating, text, pros, cons in reviews:
+    for author, property_name, rating, text, pros, cons, scores, helpful in reviews:
+        value, location, safety, cleanliness, management, facilities = scores
         db.session.add(Review(
             user_id=author.id, property_id=by_name[property_name].id, overall_rating=rating, review_text=text,
-            pros=pros, cons=cons, recommend=rating >= 4, approved=True,
+            pros=pros, cons=cons, recommend=rating >= 4, approved=True, helpful_count=helpful,
+            value_rating=value, location_rating=location, safety_rating=safety,
+            cleanliness_rating=cleanliness, management_rating=management, facilities_rating=facilities,
         ))
     db.session.commit()
 

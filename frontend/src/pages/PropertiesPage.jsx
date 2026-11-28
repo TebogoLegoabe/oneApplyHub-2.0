@@ -33,7 +33,8 @@ const TYPE_LABELS = { residence: 'Residence', apartment: 'Apartment', house: 'Ho
 const useDebouncedField = (value, commit) => {
   const [draft, setDraft] = useState(value);
   const timer = useRef(null);
-  useEffect(() => { setDraft(value); }, [value]);
+  // Take the URL's value only when it really differs, so a trailing space still being typed survives.
+  useEffect(() => { setDraft((current) => (String(current).trim() === String(value) ? current : value)); }, [value]);
   useEffect(() => () => clearTimeout(timer.current), []);
   const change = (next) => {
     setDraft(next);
