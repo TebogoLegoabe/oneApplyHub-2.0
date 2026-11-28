@@ -4,7 +4,7 @@ import re
 
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from sqlalchemy import or_, update
+from sqlalchemy import case, func, or_, update
 from sqlalchemy.exc import IntegrityError
 
 from app import db, limiter
@@ -15,6 +15,49 @@ logger = logging.getLogger(__name__)
 reviews_bp = Blueprint('reviews', __name__)
 
 _MAX_PER_PAGE = 50
+
+# Review list orderings; ties fall back to the newest review first.
+_REVIEW_SORTS = {
+    'newest': (Review.created_at.desc(), Review.id.desc()),
+    'highest': (Review.overall_rating.desc(), Review.created_at.desc(), Review.id.desc()),
+    'lowest': (Review.overall_rating.asc(), Review.created_at.desc(), Review.id.desc()),
+    'helpful': (Review.helpful_count.desc(), Review.created_at.desc(), Review.id.desc()),
+}
+
+# Category scores students can give besides the overall rating (all optional).
+_CATEGORY_COLUMNS = {
+    'value': Review.value_rating,
+    'location': Review.location_rating,
+    'safety': Review.safety_rating,
+    'cleanliness': Review.cleanliness_rating,
+    'management': Review.management_rating,
+    'facilities': Review.facilities_rating,
+}
+
+
+def _review_summary(query) -> dict:
+    """Score, star spread and category averages for a (filtered) review query, in SQL."""
+    base = query.order_by(None)
+    count, average, recommended = base.with_entities(
+        func.count(Review.id),
+        func.avg(Review.overall_rating),
+        func.sum(case((Review.recommend.is_(True), 1), else_=0)),
+    ).one()
+    distribution = {str(stars): 0 for stars in range(1, 6)}
+    for stars, total in base.with_entities(Review.overall_rating, func.count(Review.id)).group_by(Review.overall_rating).all():
+        if stars is not None and 1 <= stars <= 5:
+            distribution[str(stars)] = total
+    averages = base.with_entities(*[func.avg(column) for column in _CATEGORY_COLUMNS.values()]).one()
+    return {
+        'count': count or 0,
+        'average': round(float(average), 1) if average is not None else None,
+        'recommend_pct': round(100 * (recommended or 0) / count) if count else None,
+        'distribution': distribution,
+        'categories': {
+            name: (round(float(value), 1) if value is not None else None)
+            for name, value in zip(_CATEGORY_COLUMNS, averages)
+        },
+    }
 
 
 _BLOCKED_REVIEW_TERMS = {
@@ -112,6 +155,9 @@ def get_all_reviews():
     university = request.args.get('university')
     min_rating = request.args.get('min_rating', type=int)
     search = request.args.get('search', '').strip()
+    sort = request.args.get('sort', 'newest')
+    if sort not in _REVIEW_SORTS:
+        sort = 'newest'
 
     query = (
         db.session.query(Review, Property, User)
@@ -123,18 +169,18 @@ def get_all_reviews():
 
     if university and university != 'all':
         query = query.filter(User.university == university)
-    if min_rating:
-        query = query.filter(Review.overall_rating >= min_rating)
     if search:
         term = f'%{search}%'
         query = query.filter(
             or_(Property.name.ilike(term), Review.review_text.ilike(term))
         )
 
-    query = query.order_by(Review.created_at.desc())
-
     try:
-        results = query.paginate(page=page, per_page=per_page, error_out=False)
+        # The summary ignores the star filter, so its spread still shows every rating.
+        summary = _review_summary(query)
+        if min_rating and 1 <= min_rating <= 5:
+            query = query.filter(Review.overall_rating >= min_rating)
+        results = query.order_by(*_REVIEW_SORTS[sort]).paginate(page=page, per_page=per_page, error_out=False)
     except Exception:
         logger.exception('Failed to fetch reviews')
         return jsonify({'error': 'Failed to fetch reviews'}), 500
@@ -151,6 +197,8 @@ def get_all_reviews():
         'total': results.total,
         'total_pages': results.pages,
         'current_page': page,
+        'sort': sort,
+        'summary': summary,
     }), 200
 
 
@@ -434,15 +482,19 @@ def get_user_review_stats():
     ) if review_count else 0.0
     total_helpful = sum(r.helpful_count or 0 for r in user_reviews)
 
+    # Every review the student wrote (newest first), including ones still awaiting moderation,
+    # so their profile can show what is published and what is pending.
     recent = []
-    for r in user_reviews[:3]:
+    for r in user_reviews[:50]:
         prop = db.session.get(Property, r.property_id)
         recent.append({
             'id': r.id,
             'property_name': prop.name if prop else 'Unknown Property',
             'property_id': r.property_id,
             'overall_rating': r.overall_rating,
-            'review_text': r.review_text[:100] + ('...' if len(r.review_text) > 100 else ''),
+            'review_text': r.review_text[:160] + ('...' if len(r.review_text) > 160 else ''),
+            'recommend': r.recommend,
+            'approved': r.approved,
             'helpful_count': r.helpful_count or 0,
             'created_at': r.created_at.isoformat() if r.created_at else None,
         })

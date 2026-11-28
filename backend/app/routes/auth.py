@@ -59,6 +59,40 @@ def _validate_profile_picture(value):
     return value, None
 
 
+# Profile text fields a student can edit themselves: (label, max length — the column size).
+_PROFILE_TEXT_FIELDS = {
+    'year_of_study': ('Study level', 20),
+    'faculty': ('Faculty or field', 100),
+}
+_EDITABLE_PROFILE_FIELDS = {'name', 'profile_picture_url', *_PROFILE_TEXT_FIELDS}
+
+
+def _validate_profile_update(data: dict):
+    """Validate every editable field before anything is written. Returns (changes, error)."""
+    changes = {}
+    if 'name' in data:
+        name = ' '.join(str(data.get('name') or '').split())
+        if not 2 <= len(name) <= 100:
+            return None, 'Enter your full name (2 to 100 characters).'
+        changes['name'] = name
+    for field, (label, max_length) in _PROFILE_TEXT_FIELDS.items():
+        if field not in data:
+            continue
+        value = data.get(field)
+        if value is not None and not isinstance(value, str):
+            return None, f'{label} must be text.'
+        value = ' '.join((value or '').split())
+        if len(value) > max_length:
+            return None, f'{label} must be {max_length} characters or fewer.'
+        changes[field] = value or None
+    if 'profile_picture_url' in data:
+        image_value, image_error = _validate_profile_picture(data.get('profile_picture_url'))
+        if image_error:
+            return None, image_error
+        changes['profile_picture_url'] = image_value
+    return changes, None
+
+
 def _check_backup_code(user: User, code: str) -> bool:
     if not user.mfa_backup_codes:
         return False
@@ -183,14 +217,15 @@ def update_profile():
         return jsonify({'error': 'User not found'}), 404
 
     data = request.get_json(silent=True) or {}
-    if 'profile_picture_url' not in data:
+    if not isinstance(data, dict) or not _EDITABLE_PROFILE_FIELDS & data.keys():
         return jsonify({'error': 'No profile update fields provided'}), 400
 
-    image_value, image_error = _validate_profile_picture(data.get('profile_picture_url'))
-    if image_error:
-        return jsonify({'error': image_error}), 400
+    changes, error = _validate_profile_update(data)
+    if error:
+        return jsonify({'error': error}), 400
 
-    user.profile_picture_url = image_value
+    for field, value in changes.items():
+        setattr(user, field, value)
     try:
         db.session.commit()
     except Exception:
