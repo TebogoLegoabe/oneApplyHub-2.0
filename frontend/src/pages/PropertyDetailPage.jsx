@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowUpRight, Bike, Building2, CalendarDays, Car, CheckCircle2, ChevronRight, Copy, ExternalLink, Footprints,
-  Globe, Info, Loader2, MapPin, MapPinOff, MessageSquare, Navigation, PenLine, Phone, Route, Share2, ThumbsDown, ThumbsUp,
+  ArrowLeft, ArrowUpRight, Bike, Building2, Car, CheckCircle2, ChevronRight, Copy, ExternalLink, Footprints,
+  Globe, Info, Loader2, MapPin, MapPinOff, MessageSquare, Navigation, PenLine, Phone, Route, Share2,
 } from 'lucide-react';
 import { propertiesAPI, reviewsAPI } from '../services/api';
 import { fetchWalkingRoute, routingEnabled, ROUTING_ATTRIBUTION } from '../services/routing';
@@ -12,11 +12,12 @@ import { parseAmenities, renderAmenityIcon } from '../constants/amenities';
 import { CAMPUSES, COLLEGE_CAMPUSES, UNIVERSITIES, UNIVERSITY_CAMPUSES, campusesFor } from '../constants/campuses';
 import { MapFrame, PropertyLocationMap } from '../components/map';
 import { CampusIcon, DistanceBadge, NsfasBadge, PropertyImage, RatingPill, UniversityBadge } from '../components/property/PropertyBits';
-import { formatCurrency, formatDate, getRatingBadge } from '../utils/format';
+import ReviewCard from '../components/reviews/ReviewCard';
+import { formatCurrency, formatDate } from '../utils/format';
 import {
   distancesToCampuses, estimateTravel, formatDistance, formatMinutes, hasCoords, osmDirectionsUrl, osmViewUrl, toPoint, walkBand,
 } from '../utils/geo';
-import { Badge, Button, EmptyState, Skeleton, useToast } from '../components/ui';
+import { Button, EmptyState, Skeleton, useToast } from '../components/ui';
 import { cn } from '../utils/cn';
 
 const CARD = 'rounded-xl border border-slate-200 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900';
@@ -52,75 +53,6 @@ const DetailSkeleton = () => (
 );
 
 /* ------------------------------------------------------------------ reviews */
-
-const ReviewItem = ({ review, onHelpful, helpfulMarked, helpfulPending }) => (
-  <li className="py-6 first:pt-0 last:pb-0">
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-          {review.author?.charAt(0)?.toUpperCase() || 'S'}
-        </span>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-slate-950 dark:text-white">{review.author}</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {[review.author_year, review.author_university?.toUpperCase()].filter(Boolean).join(' · ')}
-          </p>
-        </div>
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <span className={cn('rounded-full px-2.5 py-1 text-xs font-bold ring-1 ring-inset ring-black/5 dark:ring-white/10', getRatingBadge(review.overall_rating))}>
-          {review.overall_rating}/5 ★
-        </span>
-        <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
-          <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-          {formatDate(review.created_at)}
-        </span>
-      </div>
-    </div>
-
-    <p className="mt-4 text-sm leading-relaxed text-slate-700 dark:text-slate-300">{review.review_text}</p>
-
-    {(review.pros || review.cons) && (
-      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-        {review.pros && (
-          <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/30">
-            <p className="mb-1 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-              <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />What worked well
-            </p>
-            <p className="text-sm text-emerald-900/80 dark:text-emerald-200/80">{review.pros}</p>
-          </div>
-        )}
-        {review.cons && (
-          <div className="rounded-2xl border border-red-100 bg-red-50 p-4 dark:border-red-900/50 dark:bg-red-950/30">
-            <p className="mb-1 inline-flex items-center gap-1.5 text-xs font-semibold text-red-800 dark:text-red-300">
-              <ThumbsDown className="h-3.5 w-3.5" aria-hidden="true" />What could improve
-            </p>
-            <p className="text-sm text-red-900/80 dark:text-red-200/80">{review.cons}</p>
-          </div>
-        )}
-      </div>
-    )}
-
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-      <Badge tone={review.recommend ? 'success' : 'danger'}>{review.recommend ? 'Recommends' : "Doesn't recommend"}</Badge>
-      <button
-        type="button"
-        onClick={() => onHelpful(review.id)}
-        disabled={helpfulMarked || helpfulPending}
-        aria-pressed={helpfulMarked}
-        className={cn(
-          'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed',
-          helpfulMarked
-            ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300'
-            : 'text-slate-500 hover:bg-slate-100 hover:text-brand-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-brand-300',
-        )}
-      >
-        <ThumbsUp className={cn('h-3.5 w-3.5', helpfulMarked && 'fill-current')} aria-hidden="true" />
-        {helpfulMarked ? 'Marked helpful' : 'Helpful'} · {review.helpful_count || 0}
-      </button>
-    </div>
-  </li>
-);
 
 /* ------------------------------------------------------------------ distance to campus */
 
@@ -601,7 +533,9 @@ const PropertyDetailPage = () => {
             ) : reviews.length > 0 ? (
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                 {reviews.map((review) => (
-                  <ReviewItem key={review.id} review={review} onHelpful={markHelpful} helpfulMarked={hasMarked(review.id)} helpfulPending={isPending(review.id)} />
+                  <li key={review.id} className="py-6 first:pt-0 last:pb-0">
+                    <ReviewCard review={review} variant="plain" onHelpful={markHelpful} helpfulMarked={hasMarked(review.id)} helpfulPending={isPending(review.id)} />
+                  </li>
                 ))}
               </ul>
             ) : (

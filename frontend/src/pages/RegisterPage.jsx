@@ -4,9 +4,7 @@ import { Mail, Lock, User, GraduationCap, BookOpen, Eye, EyeOff, ArrowRight, Use
 import { useAuth } from '../context/AuthContext';
 import AuthShell from '../components/AuthShell';
 import { Alert, Button, Input, Select } from '../components/ui';
-
-const YEAR_OPTIONS = ['Grade 11', 'Grade 12 / Matric', 'Gap year', '1st Year', '2nd Year', '3rd Year', '4th Year', 'Honours', 'Masters', 'PhD', 'Other'];
-const FACULTY_OPTIONS = ['Matric learner', 'Not sure yet', 'Engineering', 'Commerce', 'Law', 'Health Sciences', 'Humanities', 'Science', 'Education', 'Management', 'Art & Design', 'Other'];
+import { FACULTY_OPTIONS, YEAR_OPTIONS } from '../constants/profile';
 
 const PasswordToggle = ({ shown, onToggle }) => (
   <button

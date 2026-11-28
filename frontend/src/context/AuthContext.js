@@ -156,6 +156,18 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  /** Save profile details (name, year_of_study, faculty) and keep the stored user in sync. */
+  const updateProfile = async (fields) => {
+    try {
+      const response = await authAPI.updateProfile(fields);
+      const userData = response.data.user;
+      _storeUser(userData);
+      return { success: true, user: userData };
+    } catch (error) {
+      return { success: false, error: error.response?.data?.error || 'Failed to update your profile' };
+    }
+  };
+
   const updateProfilePicture = async (profilePictureUrl) => {
     try {
       const response = await authAPI.updateProfile({ profile_picture_url: profilePictureUrl });
@@ -187,6 +199,7 @@ export const AuthProvider = ({ children }) => {
     verifyEmail,
     googleLogin,
     refreshUser,
+    updateProfile,
     updateProfilePicture,
     changePassword,
   };

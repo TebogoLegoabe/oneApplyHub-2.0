@@ -12,3 +12,4 @@ export { Spinner, PageLoader, Skeleton } from './Spinner';
 export { default as Modal } from './Modal';
 export { default as ConfirmDialog } from './ConfirmDialog';
 export { ToastProvider, useToast } from './Toast';
+export { default as UserAvatar, initialsOf } from './UserAvatar';
