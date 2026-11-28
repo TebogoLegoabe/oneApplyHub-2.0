@@ -12,6 +12,56 @@ test.describe('Reviews, bursaries and internships', () => {
     await expect(page.getByText(/noisy on weekends/)).toBeHidden();
   });
 
+  test('the reviews summary shows the overall score, star spread and category scores', async ({ page }) => {
+    await page.goto('/reviews');
+    // Seeded ratings: 5, 4, 4 and 3 stars; three of the four recommend their residence.
+    const summary = page.getByRole('region', { name: 'Overall rating' });
+    await expect(summary).toContainText('4.0');
+    await expect(summary).toContainText('Very good');
+    await expect(summary).toContainText('From 4 verified reviews');
+    await expect(summary).toContainText('75% would recommend');
+    await expect(summary.getByText('4 stars: 2 reviews')).toBeAttached();
+    // Category averages, e.g. location (5 + 4 + 5 + 4) / 4.
+    await expect(summary.locator('dt', { hasText: 'Location' }).locator('xpath=following-sibling::dd')).toHaveText('4.5');
+
+    // The star filter narrows the list but the summary still covers every review.
+    await page.getByLabel('Minimum rating').selectOption('4');
+    await expect(page.getByText('3 reviews found')).toBeVisible();
+    await expect(summary).toContainText('From 4 verified reviews');
+  });
+
+  test('reviews can be sorted by rating or helpfulness, and the view is kept in the URL', async ({ page }) => {
+    await page.goto('/reviews');
+    const cards = page.getByTestId('review-card');
+    await expect(cards).toHaveCount(4);
+    const sort = page.getByLabel('Sort reviews');
+
+    await sort.selectOption('highest');
+    await expect(page).toHaveURL(/sort=highest/);
+    await expect(cards.first()).toContainText('Five minutes to class');
+    await sort.selectOption('lowest');
+    await expect(cards.first()).toContainText('noisy on weekends');
+    await sort.selectOption('helpful');
+    await expect(cards.first()).toContainText('Good value for Braamfontein');
+
+    await page.reload();
+    await expect(sort).toHaveValue('helpful');
+    await expect(cards.first()).toContainText('Good value for Braamfontein');
+  });
+
+  test('each review shows its category scores, what worked, what did not, and the residence', async ({ page }) => {
+    await page.goto('/reviews?sort=highest');
+    const card = page.getByTestId('review-card').first();
+    await expect(card).toContainText('Five minutes to class');
+    await expect(card.getByRole('list', { name: 'Category scores' })).toContainText(/Safety\s*5/);
+    await expect(card).toContainText('What worked well');
+    await expect(card).toContainText('Close to campus');
+    await expect(card).toContainText('Lifts can be slow');
+    await expect(card).toContainText('Recommends this residence');
+    await card.getByRole('link', { name: /Braamfontein Gate/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Braamfontein Gate' })).toBeVisible();
+  });
+
   test('bursary hub filters by field and switches to internships', async ({ page }) => {
     await page.goto('/bursaries');
     await expect(page.getByRole('heading', { level: 1, name: 'Student opportunities' })).toBeVisible();
