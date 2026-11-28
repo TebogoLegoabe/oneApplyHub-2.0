@@ -16,7 +16,7 @@ test.describe('Mobile', () => {
     await expect(menu).toBeHidden();
   });
 
-  test('the map opens full screen with its own campus picker and returns to the list', async ({ page }) => {
+  test('the map opens full screen with photo cards over it and returns to the list', async ({ page }) => {
     await page.goto('/properties');
     await expect(page.getByTestId('property-card').first()).toBeVisible();
     await expect(page.getByTestId('properties-map')).toHaveCount(0);
@@ -28,16 +28,51 @@ test.describe('Mobile', () => {
     await expect(layer.getByRole('button', { name: 'Back to the list' })).toBeFocused();
     await expect(page.getByTestId('property-card').first()).toBeHidden();
 
+    // A swipeable strip of photo cards sits over the bottom of the map, one per pinned residence.
+    const cards = layer.getByTestId('map-carousel-card');
+    await expect(cards).toHaveCount(59);
+    await expect(cards.first()).toBeInViewport();
+
     // Pick a campus without leaving the map.
     const picker = layer.getByLabel('Distance from campus or college');
     await picker.selectOption('uj-dfc');
     await expect(page).toHaveURL(/near=uj-dfc/);
     await expect(picker).toHaveValue('uj-dfc');
     await expect(layer.locator('.oah-campus.is-active')).toHaveCount(1);
+    await expect(cards.first().getByTestId('distance-badge')).toBeVisible();
 
-    await layer.getByRole('button', { name: 'Show list' }).click();
+    await layer.getByRole('button', { name: 'Back to the list' }).click();
     await expect(layer).toBeHidden();
     await expect(page.getByTestId('distance-badge').first()).toContainText('to UJ DFC');
+  });
+
+  test('tapping a pin brings its photo card into view', async ({ page }) => {
+    await page.goto('/properties?view=map&search=Relytant');
+    const layer = page.getByRole('dialog', { name: 'Map of residences' });
+    const pin = layer.locator('.oah-pin');
+    await expect(pin).toHaveCount(1);
+    await pin.click();
+    await expect(pin).toHaveClass(/is-active/);
+    const card = layer.getByTestId('map-carousel-card');
+    await expect(card).toHaveClass(/border-brand-600/);
+    await expect(card).toContainText('South Point - Relytant');
+    await expect(card.locator('img')).toHaveCount(1); // the residence's photo
+  });
+
+  test('swiping the photo cards pans the map to that residence without zooming in', async ({ page }) => {
+    await page.goto('/properties?view=map');
+    const layer = page.getByRole('dialog', { name: 'Map of residences' });
+    const cards = layer.getByTestId('map-carousel-card');
+    await expect(cards).toHaveCount(59);
+    const scale = layer.locator('.leaflet-control-scale-line');
+    await expect(scale).toBeVisible();
+    const scaleBefore = await scale.innerText();
+
+    await layer.getByRole('list', { name: 'Residences on the map' }).evaluate((strip) => strip.scrollBy({ left: strip.clientWidth * 2 }));
+    await expect(layer.locator('[data-testid="map-carousel-card"].border-brand-600')).toHaveCount(1);
+    // Its pin lights up, or the cluster it sits in if it shares a spot with others.
+    await expect(layer.locator('.oah-pin-wrap.is-active, .oah-cluster-wrap.is-active')).toHaveCount(1);
+    await expect(scale).toHaveText(scaleBefore);
   });
 
   test('secondary filters fold away behind a Filters button', async ({ page }) => {
