@@ -2,26 +2,20 @@ import { useState } from 'react';
 import { Briefcase, GraduationCap, MapPin, Clock, ChevronDown, ChevronUp, ExternalLink, CalendarDays } from 'lucide-react';
 import { Badge, Button } from './ui';
 import { cn } from '../utils/cn';
+import { daysUntil, formatDeadline } from '../utils/deadlines';
 
-export const daysUntil = (dateString) => {
-  if (!dateString) return Infinity;
-  return Math.ceil((new Date(dateString) - new Date()) / 864e5);
-};
-
-export const formatDeadline = (dateString) => {
-  if (!dateString) return 'Rolling';
-  return new Date(dateString).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
-};
+// Re-exported for the pages that already import them from here.
+export { daysUntil, formatDeadline };
 
 export const DeadlineChip = ({ days }) => {
   if (!Number.isFinite(days)) {
     return (
       <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-        <Clock className="h-3.5 w-3.5" aria-hidden="true" />Rolling deadline
+        <Clock className="h-3.5 w-3.5" aria-hidden="true" />No fixed deadline
       </span>
     );
   }
-  const expired = days <= 0;
+  const expired = days < 0;
   const urgent = !expired && days <= 30;
   return (
     <span
@@ -35,7 +29,7 @@ export const DeadlineChip = ({ days }) => {
       )}
     >
       <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-      {expired ? 'Closed' : days === 1 ? '1 day left' : `${days} days left`}
+      {expired ? 'Closed' : days === 0 ? 'Closes today' : days === 1 ? '1 day left' : `${days} days left`}
     </span>
   );
 };
@@ -49,7 +43,7 @@ const TYPE_META = {
 const OpportunityCard = ({ opportunity }) => {
   const [expanded, setExpanded] = useState(false);
   const days = daysUntil(opportunity.deadline);
-  const expired = Number.isFinite(days) && days <= 0;
+  const expired = Number.isFinite(days) && days < 0;
   const meta = TYPE_META[opportunity.opportunity_type] || TYPE_META.internship;
   const Icon = meta.icon;
 
@@ -59,6 +53,7 @@ const OpportunityCard = ({ opportunity }) => {
         'rounded-xl border border-slate-200 p-5 shadow-card transition-colors hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 sm:p-6',
         expired ? 'bg-slate-50 dark:bg-slate-900/60' : 'bg-white dark:bg-slate-900',
       )}
+      data-testid="opportunity-item"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 gap-3">

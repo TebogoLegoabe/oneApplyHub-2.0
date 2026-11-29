@@ -11,7 +11,7 @@ import { PHOTOS } from '../constants/photos';
 import { MapFrame, PropertiesMap } from '../components/map';
 import { MapCarousel, MapModeShell, MapResultsList } from '../components/property/MapMode';
 import PropertyCard, { PropertyCardSkeleton } from '../components/property/PropertyCard';
-import { Alert, Button, Chip, EmptyState, Input, PageHeader, Select } from '../components/ui';
+import { Alert, Button, Chip, EmptyState, Input, PageHeader, Pagination, Select } from '../components/ui';
 import { cn } from '../utils/cn';
 import { formatCurrency } from '../utils/format';
 
@@ -207,6 +207,7 @@ const PropertiesPage = () => {
   const [mapBounds, setMapBounds] = useState(null);
   const [focus, setFocus] = useState(null);
   const mapRequest = useRef(0);
+  const resultsTop = useRef(null);
 
   useEffect(() => {
     if (!mapVisible) return;
@@ -492,7 +493,7 @@ const PropertiesPage = () => {
         </Alert>
       )}
 
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div ref={resultsTop} className="mb-4 flex scroll-mt-24 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <h2 className="text-lg font-bold text-slate-950 dark:text-white sm:text-xl" aria-live="polite">{resultLabel}</h2>
           <p className="mt-0.5 inline-flex flex-wrap items-center gap-x-1.5 text-sm text-slate-500 dark:text-slate-400">
@@ -547,17 +548,7 @@ const PropertiesPage = () => {
             </div>
           )}
 
-          {totalPages > 1 && (
-            <nav className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row" aria-label="Pagination">
-              <Button variant="secondary" onClick={() => updateFilters({ page: filters.page - 1 })} disabled={filters.page <= 1} className="w-full sm:w-auto">
-                Previous
-              </Button>
-              <span className="text-sm font-medium text-slate-500 dark:text-slate-400">Page {filters.page} of {totalPages}</span>
-              <Button variant="secondary" onClick={() => updateFilters({ page: filters.page + 1 })} disabled={filters.page >= totalPages} className="w-full sm:w-auto">
-                Next
-              </Button>
-            </nav>
-          )}
+          <Pagination page={filters.page} totalPages={totalPages} onChange={(next) => updateFilters({ page: next })} scrollTo={resultsTop} />
 
           <p className={cn('mt-6 text-center text-sm text-slate-500 dark:text-slate-400', loading && 'invisible')}>
             Can&apos;t find a place? <Link to="/application" className="font-semibold text-brand-700 underline-offset-2 hover:underline dark:text-brand-300">Submit an application</Link> and we will match you with available rooms.

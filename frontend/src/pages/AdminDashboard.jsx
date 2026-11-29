@@ -2,15 +2,19 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle, Briefcase, Building2, ClipboardList, Crown, DoorOpen, Eye, ExternalLink, GraduationCap, Image as ImageIcon,
-  LayoutDashboard, LogOut, MapPin, MapPinOff, Menu, MessageSquare, Moon, Plus, RefreshCw, Save, Shield, Star, Sun, Trash2, Upload, UserCog, Users, X,
+  LayoutDashboard, LogOut, MapPin, MapPinOff, Menu, MessageSquare, Moon, Plus, RefreshCw, Save, Search, Shield, Star, Sun, Trash2, Upload, UserCog, Users, X,
 } from 'lucide-react';
 import { adminAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import Logo from '../components/brand/Logo';
 import { LocationPicker, MapFrame } from '../components/map';
-import { Badge, Button, ConfirmDialog, EmptyState, Input, Modal, Select, Spinner, StatusBadge, Textarea, useToast } from '../components/ui';
+import { Badge, Button, Chip, ConfirmDialog, EmptyState, Input, Modal, Pagination, Select, Spinner, StatusBadge, Textarea, useToast } from '../components/ui';
+import { useDebouncedSearch } from '../hooks/useQueryFilters';
 import { cn } from '../utils/cn';
+
+// Admin lists load one page at a time; the API caps a page at 100 rows.
+const ADMIN_PAGE_SIZE = 25;
 
 const PRECISION_LABELS = {
   exact: 'Exact',
@@ -391,20 +395,31 @@ const PropertiesTab = ({ onChanged }) => {
   const toast = useToast();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [imagesFor, setImagesFor] = useState(null);
   const [locationFor, setLocationFor] = useState(null);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState({ pages: 1, total: 0, unmapped: 0 });
+  const [search, setSearch] = useState('');
+  const [missingOnly, setMissingOnly] = useState(false);
+  const [searchDraft, changeSearch] = useDebouncedSearch(search, (value) => { setSearch(value); setPage(1); });
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await adminAPI.getProperties({ per_page: 100, status: 'all' });
+      const params = { per_page: ADMIN_PAGE_SIZE, page, status: 'all' };
+      if (search) params.search = search;
+      if (missingOnly) params.missing_pin = 1;
+      const response = await adminAPI.getProperties(params);
       setItems(response.data.properties || []);
+      setMeta({ pages: response.data.pages || 1, total: response.data.total ?? 0, unmapped: response.data.unmapped ?? 0 });
+      setLoaded(true);
     } catch {
       toast.error('Failed to load properties.');
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, page, search, missingOnly]);
   useEffect(() => { load(); }, [load]);
 
   const toggleApproval = async (property) => {
@@ -418,7 +433,7 @@ const PropertiesTab = ({ onChanged }) => {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading && !loaded) return <Loading />;
   return (
     <>
       {imagesFor && <PropertyImagesModal property={imagesFor} onClose={() => { setImagesFor(null); load(); }} />}
@@ -429,6 +444,7 @@ const PropertiesTab = ({ onChanged }) => {
           onSaved={(updated) => {
             setItems((previous) => previous.map((item) => (item.id === updated.id ? updated : item)));
             setLocationFor(null);
+            load(); // refresh the missing-pin count
           }}
         />
       )}
@@ -438,13 +454,18 @@ const PropertiesTab = ({ onChanged }) => {
           description="Approve listings, manage photos, and pin each residence on the map so students see walking times to campus."
           action={(
             <div className="flex flex-wrap gap-2">
-              <Badge tone="brand">{items.length} total</Badge>
-              {items.some((item) => item.latitude == null) && <Badge tone="warning" icon={MapPinOff}>{items.filter((item) => item.latitude == null).length} without a map pin</Badge>}
+              <Badge tone="brand">{meta.total} {search || missingOnly ? 'found' : 'total'}</Badge>
+              {meta.unmapped > 0 && <Badge tone="warning" icon={MapPinOff}>{meta.unmapped} without a map pin</Badge>}
             </div>
           )}
         />
+        <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:flex-row sm:items-center">
+          <Input icon={Search} type="search" aria-label="Search properties" placeholder="Search by name or address" value={searchDraft} onChange={(event) => changeSearch(event.target.value)} wrapperClassName="sm:w-80" />
+          <Chip icon={MapPinOff} active={missingOnly} onClick={() => { setMissingOnly((value) => !value); setPage(1); }}>Missing a map pin</Chip>
+          {loading && <Spinner className="h-4 w-4" />}
+        </div>
         {!items.length ? (
-          <EmptyState icon={Building2} title="No properties found" description="Properties you manage will appear here." />
+          <EmptyState icon={Building2} title="No properties found" description={search || missingOnly ? 'Try another search or clear the filter.' : 'Properties you manage will appear here.'} />
         ) : (
           <Table columns={[{ label: 'Property' }, { label: 'University' }, { label: 'Price' }, { label: 'Map pin' }, { label: 'Status' }, { label: 'Actions', align: 'right' }]}>
             {items.map((property) => (
@@ -488,6 +509,7 @@ const PropertiesTab = ({ onChanged }) => {
             ))}
           </Table>
         )}
+        <Pagination page={page} totalPages={meta.pages} onChange={setPage} label="Property pages" className="mb-5 px-5" />
       </ShellCard>
     </>
   );
@@ -499,20 +521,27 @@ const ReviewsTab = ({ onChanged }) => {
   const toast = useToast();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [pendingCount, setPendingCount] = useState(0);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await adminAPI.getReviews({ per_page: 100, status: 'all' });
+      const response = await adminAPI.getReviews({ per_page: ADMIN_PAGE_SIZE, page, status: 'all' });
       setItems(response.data.reviews || []);
+      setPages(response.data.pages || 1);
+      setTotal(response.data.total ?? 0);
+      setPendingCount(response.data.pending ?? 0);
     } catch {
       toast.error('Failed to load reviews.');
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, page]);
   useEffect(() => { load(); }, [load]);
 
   const approve = async (review, approved) => {
@@ -543,7 +572,6 @@ const ReviewsTab = ({ onChanged }) => {
   };
 
   if (loading) return <Loading />;
-  const pendingCount = items.filter((review) => !review.approved).length;
 
   return (
     <>
@@ -557,7 +585,7 @@ const ReviewsTab = ({ onChanged }) => {
         confirmLabel="Delete review"
       />
       <ShellCard className="overflow-hidden">
-        <CardTitle title="Reviews" description="Moderate student reviews before they appear publicly." action={pendingCount > 0 ? <Badge tone="warning">{pendingCount} awaiting approval</Badge> : <Badge tone="success">All caught up</Badge>} />
+        <CardTitle title="Reviews" description="Moderate student reviews before they appear publicly." action={<div className="flex flex-wrap gap-2"><Badge tone="brand">{total} total</Badge>{pendingCount > 0 ? <Badge tone="warning">{pendingCount} awaiting approval</Badge> : <Badge tone="success">All caught up</Badge>}</div>} />
         {!items.length ? (
           <EmptyState icon={MessageSquare} title="No reviews found" description="Student reviews for your properties will appear here." />
         ) : (
@@ -585,6 +613,7 @@ const ReviewsTab = ({ onChanged }) => {
             ))}
           </ul>
         )}
+        <Pagination page={page} totalPages={pages} onChange={setPage} label="Review pages" className="mb-5 px-5" />
       </ShellCard>
     </>
   );
@@ -596,20 +625,25 @@ const UsersTab = ({ currentUser, onChanged }) => {
   const toast = useToast();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [pendingRole, setPendingRole] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await adminAPI.getUsers({ per_page: 100 });
+      const response = await adminAPI.getUsers({ per_page: ADMIN_PAGE_SIZE, page });
       setItems(response.data.users || []);
+      setPages(response.data.pages || 1);
+      setTotal(response.data.total ?? 0);
     } catch {
       toast.error('Failed to load users.');
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, page]);
   useEffect(() => { load(); }, [load]);
 
   // `pendingRole` holds { user, kind } where kind is 'admin' or 'university'.
@@ -663,7 +697,7 @@ const UsersTab = ({ currentUser, onChanged }) => {
         confirmLabel={dialogCopy.confirmLabel}
       />
       <ShellCard className="overflow-hidden">
-        <CardTitle title="Users" description="Registered students and administrators." action={<Badge tone="brand">{items.length} users</Badge>} />
+        <CardTitle title="Users" description="Registered students and administrators." action={<Badge tone="brand">{total} users</Badge>} />
         {!items.length ? (
           <EmptyState icon={Users} title="No users found" />
         ) : (
@@ -707,6 +741,7 @@ const UsersTab = ({ currentUser, onChanged }) => {
             })}
           </Table>
         )}
+        <Pagination page={page} totalPages={pages} onChange={setPage} label="User pages" className="mb-5 px-5" />
       </ShellCard>
     </>
   );
@@ -846,6 +881,9 @@ const ApplicationsTab = ({ onChanged }) => {
   const toast = useToast();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [saving, setSaving] = useState(null);
   const [selected, setSelected] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
@@ -853,14 +891,16 @@ const ApplicationsTab = ({ onChanged }) => {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await adminAPI.getAccommodationApplications({ per_page: 100, status: 'all' });
+      const response = await adminAPI.getAccommodationApplications({ per_page: ADMIN_PAGE_SIZE, page, status: 'all' });
       setItems(response.data.applications || []);
+      setPages(response.data.pages || 1);
+      setTotal(response.data.total ?? 0);
     } catch {
       toast.error('Failed to load applications.');
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, page]);
   useEffect(() => { load(); }, [load]);
 
   const updateStatus = async (item, status, notes = item.admin_notes || '') => {
@@ -911,7 +951,7 @@ const ApplicationsTab = ({ onChanged }) => {
         <CardTitle
           title="Accommodation applications"
           description="Each row is one property's decision — reviewing it never affects other properties the student applied to."
-          action={<Badge tone="brand">{items.length} visible</Badge>}
+          action={<Badge tone="brand">{total} total</Badge>}
         />
         {!items.length ? (
           <EmptyState icon={ClipboardList} title="No applications yet" description="Applications for your assigned properties will appear here." />
@@ -939,6 +979,7 @@ const ApplicationsTab = ({ onChanged }) => {
             ))}
           </Table>
         )}
+        <Pagination page={page} totalPages={pages} onChange={setPage} label="Application pages" className="mb-5 px-5" />
       </ShellCard>
     </>
   );
@@ -1036,20 +1077,25 @@ const UniversityApplicationsTab = ({ onChanged }) => {
   const toast = useToast();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [saving, setSaving] = useState(null);
   const [selected, setSelected] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await adminAPI.getUniversityApplications({ per_page: 100 });
+      const response = await adminAPI.getUniversityApplications({ per_page: ADMIN_PAGE_SIZE, page });
       setItems(response.data.applications || []);
+      setPages(response.data.pages || 1);
+      setTotal(response.data.total ?? 0);
     } catch {
       toast.error('Failed to load university applications.');
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, page]);
   useEffect(() => { load(); }, [load]);
 
   const updateStatus = async (application, choiceId, status, notes) => {
@@ -1077,7 +1123,7 @@ const UniversityApplicationsTab = ({ onChanged }) => {
         <CardTitle
           title="University applications"
           description="Internal tracking queue for manually submitting each applicant to the university's own system."
-          action={<Badge tone="gold">{rows.length} choices</Badge>}
+          action={<div className="flex flex-wrap gap-2"><Badge tone="brand">{total} applications</Badge><Badge tone="gold">{rows.length} choices on this page</Badge></div>}
         />
         {!rows.length ? (
           <EmptyState icon={GraduationCap} title="No university applications yet" />
@@ -1100,6 +1146,7 @@ const UniversityApplicationsTab = ({ onChanged }) => {
             ))}
           </Table>
         )}
+        <Pagination page={page} totalPages={pages} onChange={setPage} label="University application pages" className="mb-5 px-5" />
       </ShellCard>
     </>
   );

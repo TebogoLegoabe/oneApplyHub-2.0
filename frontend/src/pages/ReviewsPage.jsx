@@ -8,7 +8,7 @@ import { PHOTOS } from '../constants/photos';
 import { REVIEW_SORTS } from '../constants/reviews';
 import ReviewCard from '../components/reviews/ReviewCard';
 import ReviewsSummary from '../components/reviews/ReviewsSummary';
-import { Alert, Button, CtaBand, EmptyState, Input, PageHeader, Select, Skeleton, useToast } from '../components/ui';
+import { Alert, Button, CtaBand, EmptyState, Input, PageHeader, Pagination, Select, Skeleton, useToast } from '../components/ui';
 
 const PER_PAGE = 10;
 const SEARCH_DEBOUNCE_MS = 400;
@@ -61,6 +61,7 @@ const ReviewsPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const requestRef = useRef(0);
+  const listTop = useRef(null);
 
   const fetchReviews = useCallback(async () => {
     const requestId = ++requestRef.current;
@@ -153,7 +154,7 @@ const ReviewsPage = () => {
         <Alert tone="error" className="mb-4" action={<Button size="sm" variant="danger" onClick={fetchReviews}>Retry</Button>}>{error}</Alert>
       )}
 
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+      <div ref={listTop} className="mb-4 flex scroll-mt-24 flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold text-slate-950 dark:text-white sm:text-xl">Student reviews</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400" aria-live="polite">
@@ -196,13 +197,7 @@ const ReviewsPage = () => {
         </div>
       )}
 
-      {data.totalPages > 1 && (
-        <nav className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row" aria-label="Pagination">
-          <Button variant="secondary" onClick={() => update({ page: filters.page - 1 })} disabled={filters.page <= 1} className="w-full sm:w-auto">Previous</Button>
-          <span className="text-sm font-medium text-slate-500 dark:text-slate-400">Page {filters.page} of {data.totalPages}</span>
-          <Button variant="secondary" onClick={() => update({ page: filters.page + 1 })} disabled={filters.page >= data.totalPages} className="w-full sm:w-auto">Next</Button>
-        </nav>
-      )}
+      <Pagination page={filters.page} totalPages={data.totalPages} onChange={(next) => update({ page: next })} scrollTo={listTop} label="Review pages" />
 
       <CtaBand
         className="mt-6"
