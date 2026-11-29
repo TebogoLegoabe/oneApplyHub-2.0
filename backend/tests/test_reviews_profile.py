@@ -157,3 +157,33 @@ def test_admin_review_list_counts_pending_reviews_across_pages(client, seeded_re
     body = client.get('/api/admin/reviews?per_page=2&page=1', headers=admin_headers).json
     assert (body['total'], body['pages'], len(body['reviews'])) == (5, 3, 2)
     assert body['pending'] == 1
+
+
+def test_property_reviews_can_be_sorted_and_come_with_a_summary(client, seeded_reviews):
+    from app.models import Property
+    gate = Property.query.filter_by(name='Braam Gate').one()
+    body = client.get(f'/api/reviews/property/{gate.id}?sort=lowest&per_page=1').json
+    assert [r['overall_rating'] for r in body['reviews']] == [4]
+    assert (body['total'], body['total_pages'], body['sort']) == (2, 2, 'lowest')
+    # The summary covers every published review of the residence, not just this page.
+    assert (body['summary']['count'], body['summary']['average']) == (2, 4.5)
+    assert client.get(f'/api/reviews/property/{gate.id}?sort=bogus').json['sort'] == 'newest'
+
+
+def test_admin_review_list_shows_whole_reviews_pending_first_and_searches(client, db, seeded_reviews, admin_headers, make_property):
+    mill = make_property('Old Mill')
+    long_text = 'The rooms are quiet and the security is good. ' * 10
+    db.session.add(Review(user_id=seeded_reviews['uj'].id, property_id=mill.id, overall_rating=3, review_text=long_text,
+                          recommend=True, approved=False, created_at=utcnow() - timedelta(days=30), pros='Quiet', cons='Far from UJ'))
+    db.session.commit()
+
+    body = client.get('/api/admin/reviews?per_page=50', headers=admin_headers).json
+    approved = [item['approved'] for item in body['reviews']]
+    assert approved == sorted(approved)                   # waiting for a decision first, even when older
+    mill_review = next(item for item in body['reviews'] if item['property_name'] == 'Old Mill')
+    assert mill_review['review_text'] == long_text       # moderators read the whole review
+    assert (mill_review['pros'], mill_review['cons']) == ('Quiet', 'Far from UJ')
+    assert mill_review['author_university'] == 'uj'
+
+    found = client.get('/api/admin/reviews?search=old mill', headers=admin_headers).json
+    assert [item['property_name'] for item in found['reviews']] == ['Old Mill']

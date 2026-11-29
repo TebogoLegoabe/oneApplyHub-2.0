@@ -94,5 +94,11 @@ test.describe('Admin — pin a residence on the map', () => {
     await expect(pager).toBeHidden();
     for (const row of await rows.all()) if (!(await row.getByRole('columnheader').count())) await expect(row.getByText('No pin')).toBeVisible();
     await expect(page.getByText('3 without a map pin')).toBeVisible();
+
+    // Street-level pins can be listed too, so they can be moved onto the building.
+    await page.getByRole('button', { name: 'Approximate pin' }).click();
+    await expect(page.getByText(/^\d+ approximate pins$/)).toBeVisible();
+    await expect(rows.nth(1)).toContainText('Street (approx.)');
+    await expect(rows.nth(1)).not.toContainText('No pin');
   });
 });

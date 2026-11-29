@@ -191,12 +191,17 @@ def list_properties():
         query = query.filter(Property.id.in_(assigned)) if assigned else query.filter(False)
     # Residences still missing a map pin, across every page (the admin badge and filter).
     unmapped = query.filter(or_(Property.latitude.is_(None), Property.longitude.is_(None))).count()
+    # Pins on the street rather than the building, so distances to them are only approximate.
+    approximate_pin = (Property.latitude.isnot(None), Property.geo_precision == 'street')
+    approximate = query.filter(*approximate_pin).count()
     if status == 'approved':
         query = query.filter_by(approved=True)
     elif status == 'pending':
         query = query.filter_by(approved=False)
     if request.args.get('missing_pin') in ('1', 'true'):
         query = query.filter(or_(Property.latitude.is_(None), Property.longitude.is_(None)))
+    if request.args.get('approximate_pin') in ('1', 'true'):
+        query = query.filter(*approximate_pin)
     if search:
         term = f'%{search}%'
         query = query.filter(or_(Property.name.ilike(term), Property.address.ilike(term)))
@@ -207,6 +212,7 @@ def list_properties():
         'pages': results.pages,
         'current_page': page,
         'unmapped': unmapped,
+        'approximate': approximate,
     }), 200
 
 
@@ -661,6 +667,7 @@ def list_reviews():
     page = request.args.get('page', 1, type=int)
     per_page = min(request.args.get('per_page', 20, type=int), 100)
     status = request.args.get('status', 'all')
+    search = (request.args.get('search') or '').strip()
     query = db.session.query(Review, Property, User).join(Property, Review.property_id == Property.id).join(User, Review.user_id == User.id)
     assigned = _assigned_property_ids(user)
     if assigned is not None:
@@ -671,10 +678,24 @@ def list_reviews():
         query = query.filter(Review.approved == False)  # noqa: E712
     elif status == 'approved':
         query = query.filter(Review.approved == True)  # noqa: E712
-    results = query.order_by(Review.created_at.desc(), Review.id.desc()).paginate(page=page, per_page=per_page, error_out=False)
+    if search:
+        term = f'%{search}%'
+        query = query.filter(or_(Property.name.ilike(term), Review.review_text.ilike(term), User.name.ilike(term), User.email.ilike(term)))
+    # Reviews waiting for a decision come first, then newest first.
+    results = query.order_by(Review.approved.asc(), Review.created_at.desc(), Review.id.desc()).paginate(page=page, per_page=per_page, error_out=False)
     reviews = []
     for review, prop, applicant in results.items:
-        reviews.append({'id': review.id, 'property_id': review.property_id, 'property_name': prop.name, 'user_id': review.user_id, 'author': applicant.name if not review.anonymous else 'Anonymous', 'author_email': applicant.email, 'overall_rating': review.overall_rating, 'review_text': review.review_text[:200] + ('...' if len(review.review_text) > 200 else ''), 'recommend': review.recommend, 'anonymous': review.anonymous, 'approved': review.approved, 'helpful_count': review.helpful_count or 0, 'created_at': review.created_at.isoformat() if review.created_at else None})
+        # Moderators see the whole review (text, pros, cons and every score) before deciding.
+        item = review.to_dict()
+        item.update({
+            'property_name': prop.name,
+            'author': applicant.name,
+            'author_email': applicant.email,
+            'author_university': applicant.university,
+            'author_year': applicant.year_of_study,
+            'helpful_count': review.helpful_count or 0,
+        })
+        reviews.append(item)
     return jsonify({'reviews': reviews, 'total': results.total, 'pages': results.pages, 'current_page': page, 'pending': pending}), 200
 
 

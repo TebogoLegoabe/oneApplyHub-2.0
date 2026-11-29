@@ -6,6 +6,7 @@
 const LICENSE_URLS = {
   'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/',
   'CC BY-SA 3.0': 'https://creativecommons.org/licenses/by-sa/3.0/',
+  'CC BY-SA 2.0': 'https://creativecommons.org/licenses/by-sa/2.0/',
   'CC BY 2.0': 'https://creativecommons.org/licenses/by/2.0/',
 };
 
@@ -60,6 +61,13 @@ export const PHOTOS = {
     'South African Tourism',
     'CC BY 2.0',
     'https://commons.wikimedia.org/wiki/File:Mandela_Bridge,_Johannesburg,_Gauteng,_South_Africa.jpg',
+  ),
+  braamfonteinDeKorte: photo(
+    'braamfontein-de-korte-street.webp',
+    'De Korte Street in Braamfontein at dusk, lined with shops and blocks of flats',
+    'Cornelius Kibelka',
+    'CC BY-SA 2.0',
+    'https://commons.wikimedia.org/wiki/File:61_Nachmittag_in_Johannesburg_(36259457483).jpg',
   ),
   witsLibraryLawns: photo(
     'wits-library-lawns.webp',

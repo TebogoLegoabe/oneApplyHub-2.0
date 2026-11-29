@@ -8,12 +8,12 @@ const ROUTE_META = {
   '/': {
     title: 'oneApplyHub | Student Accommodation near Wits & UJ',
     description:
-      'Find verified student accommodation near Wits University and UJ. Browse NSFAS-accredited residences and read honest student reviews.',
+      'Find student accommodation near Wits University and UJ. See which residences are NSFAS accredited and read honest student reviews.',
   },
   '/properties': {
     title: 'Student Accommodation Listings | oneApplyHub',
     description:
-      'Browse verified student accommodation near Wits and UJ. Filter by residence type, price range, university, amenities, and student reviews.',
+      'Browse student accommodation near Wits and UJ. Filter by residence type, price range, university, NSFAS accreditation, and student reviews.',
   },
   '/reviews': {
     title: 'Student Accommodation Reviews | oneApplyHub',
@@ -87,7 +87,7 @@ const matchMeta = (pathname) => {
     return {
       title: 'Property Details | oneApplyHub',
       description:
-        'View student accommodation details, amenities, pricing, contact information, and verified student reviews on oneApplyHub.',
+        'View student accommodation details, amenities, pricing, contact information, and student reviews on oneApplyHub.',
     };
   }
 

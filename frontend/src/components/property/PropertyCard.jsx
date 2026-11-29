@@ -33,7 +33,7 @@ const PropertyCard = ({ property, origin, active = false, onHover, showAmenities
         <PropertyImage property={property} imgClassName="transition-transform duration-500 group-hover:scale-105" />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           <UniversityBadge university={property.university} />
-          {property.nsfas_accredited && <NsfasBadge />}
+          <NsfasBadge accredited={Boolean(property.nsfas_accredited)} long />
         </div>
         <span className="absolute right-3 top-3 rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-semibold capitalize text-white">
           {property.property_type}

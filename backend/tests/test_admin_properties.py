@@ -31,3 +31,12 @@ def test_search_and_missing_pin_filters(client, admin_headers, make_property):
     missing = client.get('/api/admin/properties?missing_pin=1', headers=admin_headers).json
     assert sorted(p['name'] for p in missing['properties']) == ['On Empire', 'Skyways']
     assert missing['unmapped'] == 2
+
+
+def test_approximate_pins_are_counted_and_can_be_listed(client, admin_headers, make_property):
+    _seed(make_property)
+    make_property('Street Pin', latitude=-26.193, longitude=28.034, geo_precision='street')
+    body = client.get('/api/admin/properties?approximate_pin=1', headers=admin_headers).json
+    assert [p['name'] for p in body['properties']] == ['Street Pin']
+    # The count covers the admin's whole scope, whatever filter or page is showing.
+    assert client.get('/api/admin/properties?per_page=5', headers=admin_headers).json['approximate'] == 1

@@ -194,7 +194,7 @@ const ApplicationTypeCards = ({ accommodationApp, universityApp, loading }) => {
             </div>
             <h2 className="text-xl font-bold text-slate-950 dark:text-white">Accommodation Application</h2>
             <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
-              {accommodationApp ? 'You have already submitted your accommodation application. Open it to view status per property and your reference.' : 'Apply once and select up to three preferred residences from verified accommodation listings.'}
+              {accommodationApp ? 'You have already submitted your accommodation application. Open it to view status per property and your reference.' : 'Apply once and select up to three preferred residences from our accommodation listings.'}
             </p>
             {accommodationApp && (
               <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">

@@ -26,6 +26,7 @@ const LoginPage = () => {
   const [mfaRequired, setMfaRequired] = useState(false);
   const [mfaToken, setMfaToken] = useState('');
   const [mfaCode, setMfaCode] = useState('');
+  const [useBackupCode, setUseBackupCode] = useState(false);
   const { login, verifyMFALogin, googleLogin, sendVerificationCode } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -100,28 +101,41 @@ const LoginPage = () => {
       <AuthShell
         icon={KeyRound}
         title="Two-factor verification"
-        description="Enter the 6-digit code from your authenticator app. Backup codes are also accepted."
+        description={useBackupCode
+          ? 'Enter one of the backup codes you saved. Each code works once.'
+          : 'Enter the 6-digit code from your authenticator app.'}
         backTo={null}
       >
         {error && <Alert tone="error" className="mb-4">{error}</Alert>}
         <form onSubmit={handleMfaSubmit} className="space-y-4">
+          {/* Backup codes have letters and are shown as ABCD-EFGH, so they get a text keyboard and room for the dash. */}
           <Input
+            key={useBackupCode ? 'backup' : 'app'}
             type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={8}
+            inputMode={useBackupCode ? 'text' : 'numeric'}
+            autoComplete={useBackupCode ? 'off' : 'one-time-code'}
+            autoCapitalize={useBackupCode ? 'characters' : 'off'}
+            spellCheck={false}
+            maxLength={useBackupCode ? 11 : 6}
             autoFocus
             required
-            aria-label="Verification code"
-            className="text-center font-mono text-2xl tracking-[0.4em]"
-            placeholder="000000"
+            aria-label={useBackupCode ? 'Backup code' : 'Verification code'}
+            className="text-center font-mono text-2xl tracking-[0.3em]"
+            placeholder={useBackupCode ? 'ABCD-EFGH' : '000000'}
             value={mfaCode}
-            onChange={(event) => { setMfaCode(event.target.value.trim()); if (error) setError(''); }}
+            onChange={(event) => {
+              const { value } = event.target;
+              setMfaCode(useBackupCode ? value.toUpperCase().trim() : value.replace(/\D/g, ''));
+              if (error) setError('');
+            }}
           />
-          <Button type="submit" size="lg" fullWidth loading={loading} disabled={mfaCode.length < 6}>
+          <Button type="submit" size="lg" fullWidth loading={loading} disabled={mfaCode.replace(/[\s-]/g, '').length < (useBackupCode ? 8 : 6)}>
             Verify and sign in
           </Button>
-          <Button type="button" variant="ghost" fullWidth onClick={() => { setMfaRequired(false); setMfaCode(''); setError(''); }}>
+          <Button type="button" variant="ghost" fullWidth onClick={() => { setUseBackupCode((value) => !value); setMfaCode(''); setError(''); }}>
+            {useBackupCode ? 'Use your authenticator app' : 'Use a backup code instead'}
+          </Button>
+          <Button type="button" variant="ghost" fullWidth onClick={() => { setMfaRequired(false); setMfaCode(''); setError(''); setUseBackupCode(false); }}>
             Back to login
           </Button>
         </form>

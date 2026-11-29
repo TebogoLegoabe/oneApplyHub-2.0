@@ -85,7 +85,7 @@ const PinCard = ({ property, origin, onClose }) => {
           <PropertyImage property={property} iconClassName="h-8 w-8" />
           <div className="absolute left-2 top-2 flex gap-1">
             <UniversityBadge university={property.university} />
-            {property.nsfas_accredited && <NsfasBadge />}
+            <NsfasBadge accredited={Boolean(property.nsfas_accredited)} long />
           </div>
           <button
             type="button"

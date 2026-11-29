@@ -8,6 +8,8 @@ import { Alert, Button, Card, Checkbox, Input, PageHeader, useToast } from '../c
 const STEPS = { IDLE: 'idle', QR: 'qr', BACKUP: 'backup', DISABLE: 'disable' };
 
 const formatBackupCode = (code) => `${code.slice(0, 4)}-${code.slice(4)}`;
+// Groups of four are easier to type into an authenticator app; the copy button copies it without spaces.
+const formatSecret = (secret) => (secret.match(/.{1,4}/g) || []).join(' ');
 
 const MFASetupPage = () => {
   const { user, refreshUser } = useAuth();
@@ -41,8 +43,8 @@ const MFASetupPage = () => {
     setError('');
     try {
       const response = await mfaAPI.setup();
-      setQrCode(response.data.qr_code);
-      setSecret(response.data.secret);
+      setQrCode(response.data.qr_code || '');
+      setSecret(response.data.secret || '');
       setStep(STEPS.QR);
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to start two-factor setup.');
@@ -57,7 +59,7 @@ const MFASetupPage = () => {
     setError('');
     try {
       const response = await mfaAPI.enable(code);
-      setBackupCodes(response.data.backup_codes);
+      setBackupCodes(response.data.backup_codes || []);
       await refreshUser();
       setStep(STEPS.BACKUP);
     } catch (err) {
@@ -177,13 +179,14 @@ const MFASetupPage = () => {
             </div>
             <div className="flex justify-center">
               <div className="inline-block rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-                <img src={`data:image/png;base64,${qrCode}`} alt="Two-factor authentication QR code" className="h-48 w-48" />
+                {/* The API sends a complete data URL (data:image/png;base64,...). */}
+                <img src={qrCode} alt="Two-factor authentication QR code" className="h-48 w-48" />
               </div>
             </div>
             <div>
               <p className="mb-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">Can't scan? Enter this key manually:</p>
               <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-950">
-                <code className="flex-1 break-all font-mono text-sm text-slate-800 dark:text-slate-200">{secret}</code>
+                <code className="flex-1 break-all font-mono text-sm tracking-wide text-slate-800 dark:text-slate-200" data-testid="mfa-secret">{formatSecret(secret)}</code>
                 <button type="button" onClick={() => copyToClipboard(secret, 'Secret key copied.')} className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white hover:text-brand-700 dark:hover:bg-slate-800 dark:hover:text-brand-300" aria-label="Copy secret key">
                   <Copy className="h-4 w-4" />
                 </button>
@@ -227,7 +230,7 @@ const MFASetupPage = () => {
               <ul className="grid grid-cols-2 gap-2">
                 {backupCodes.map((backupCode) => (
                   <li key={backupCode}>
-                    <code className="block rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-center font-mono text-sm tracking-widest text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200">
+                    <code className="block rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-center font-mono text-sm tracking-widest text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200" data-testid="backup-code">
                       {formatBackupCode(backupCode)}
                     </code>
                   </li>

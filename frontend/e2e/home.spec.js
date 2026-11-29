@@ -13,7 +13,7 @@ test.describe('Home page', () => {
     const explorer = page.getByRole('region', { name: /pick your campus/i });
     const wits = explorer.getByRole('link', { name: /Wits Main Campus/ });
     await expect(wits).toContainText(/\d+ residences? within 2 km/);
-    await expect(wits).toContainText(/Closest: \d+ min walk/);
+    await expect(wits).toContainText(/\d+ within a 15-minute walk/);
     await expect(explorer.getByRole('link', { name: /UJ Doornfontein/ })).toHaveAttribute('href', '/properties?near=uj-dfc&university=uj&sort=distance');
 
     const featured = page.getByRole('region', { name: 'Top-rated accommodation' });
@@ -29,7 +29,7 @@ test.describe('Home page', () => {
     await explorer.getByRole('group', { name: 'Campus type' }).getByRole('button', { name: 'Colleges' }).click();
     const college = explorer.getByRole('link', { name: /IIE Rosebank College Braamfontein/ });
     await expect(college).toContainText(/\d+ residences? within 2 km/);
-    await expect(college).toContainText(/Closest: \d+ min walk/);
+    await expect(college).toContainText(/\d+ within a 15-minute walk/);
     // Colleges serve every student, so the link has no university filter.
     await expect(college).toHaveAttribute('href', '/properties?near=rosebank-college&sort=distance');
     await expect(explorer.getByRole('link', { name: /Wits Main Campus/ })).toHaveCount(0);
@@ -58,8 +58,15 @@ test.describe('Home page', () => {
     await expect(page.getByRole('link', { name: 'Chante Schatz' })).toHaveAttribute('href', /commons\.wikimedia\.org\/wiki\/File:Great_Hall/);
     await expect(page.getByRole('link', { name: 'CC BY-SA 4.0' }).first()).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/');
 
-    // The walking-time card over the photos uses the seeded map data.
-    await expect(page.getByText('Closest to Wits Main')).toBeVisible();
+    // Most pins are street-level, so the page names no single "closest" residence.
+    await expect(page.getByText(/closest to/i)).toHaveCount(0);
+
+    // The "Why oneApplyHub" photo is a Braamfontein street, credited under its licence.
+    const street = page.getByRole('img', { name: /De Korte Street in Braamfontein/ });
+    await street.scrollIntoViewIfNeeded();
+    await expect.poll(() => street.evaluate((img) => img.complete && img.naturalWidth)).toBeGreaterThan(100);
+    await expect(page.getByRole('link', { name: 'Cornelius Kibelka' })).toHaveAttribute('href', /commons\.wikimedia\.org\/wiki\/File:61_Nachmittag/);
+    await expect(page.getByRole('link', { name: 'CC BY-SA 2.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/2.0/');
   });
 
   test('the home page no longer loads a map (it lives on Find a res)', async ({ page }) => {
