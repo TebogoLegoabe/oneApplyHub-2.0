@@ -206,6 +206,9 @@ def get_all_reviews():
 def get_property_reviews(property_id):
     page = request.args.get('page', 1, type=int)
     per_page = min(request.args.get('per_page', 12, type=int), _MAX_PER_PAGE)
+    sort = request.args.get('sort', 'newest')
+    if sort not in _REVIEW_SORTS:
+        sort = 'newest'
 
     prop = db.session.get(Property, property_id)
     if not prop:
@@ -216,11 +219,12 @@ def get_property_reviews(property_id):
         .join(User, Review.user_id == User.id)
         .filter(Review.property_id == property_id)
         .filter(Review.approved == True)  # noqa: E712  only show moderated reviews
-        .order_by(Review.created_at.desc())
     )
 
     try:
-        results = query.paginate(page=page, per_page=per_page, error_out=False)
+        # The summary covers every published review of this residence, whatever page is shown.
+        summary = _review_summary(query)
+        results = query.order_by(*_REVIEW_SORTS[sort]).paginate(page=page, per_page=per_page, error_out=False)
     except Exception:
         logger.exception('Failed to fetch property reviews for %s', property_id)
         return jsonify({'error': 'Failed to fetch reviews'}), 500
@@ -237,6 +241,8 @@ def get_property_reviews(property_id):
         'total': results.total,
         'total_pages': results.pages,
         'current_page': page,
+        'sort': sort,
+        'summary': summary,
         'property': {'id': prop.id, 'name': prop.name},
     }), 200
 
