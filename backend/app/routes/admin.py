@@ -194,6 +194,7 @@ def list_properties():
     # Pins on the street rather than the building, so distances to them are only approximate.
     approximate_pin = (Property.latitude.isnot(None), Property.geo_precision == 'street')
     approximate = query.filter(*approximate_pin).count()
+    accredited = query.filter(Property.nsfas_accredited.is_(True)).count()
     if status == 'approved':
         query = query.filter_by(approved=True)
     elif status == 'pending':
@@ -213,6 +214,7 @@ def list_properties():
         'current_page': page,
         'unmapped': unmapped,
         'approximate': approximate,
+        'accredited': accredited,
     }), 200
 
 
@@ -285,6 +287,9 @@ def update_property(property_id):
     location, location_error = _location_from(data)
     if location_error:
         return jsonify({'error': location_error}), 400
+    # A real true/false only: bool('false') would quietly mark a residence as accredited.
+    if 'nsfas_accredited' in data and not isinstance(data['nsfas_accredited'], bool):
+        return jsonify({'error': 'nsfas_accredited must be true or false'}), 400
     for field, value in location.items():
         setattr(prop, field, value)
     for field in ('name', 'address', 'property_type', 'description', 'contact_info', 'website', 'university'):
@@ -299,7 +304,7 @@ def update_property(property_id):
     if 'approved' in data and current.effective_is_super_admin:
         prop.approved = bool(data['approved'])
     if 'nsfas_accredited' in data:
-        prop.nsfas_accredited = bool(data['nsfas_accredited'])
+        prop.nsfas_accredited = data['nsfas_accredited']
     try:
         db.session.commit()
     except Exception:

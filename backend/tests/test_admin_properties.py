@@ -40,3 +40,22 @@ def test_approximate_pins_are_counted_and_can_be_listed(client, admin_headers, m
     assert [p['name'] for p in body['properties']] == ['Street Pin']
     # The count covers the admin's whole scope, whatever filter or page is showing.
     assert client.get('/api/admin/properties?per_page=5', headers=admin_headers).json['approximate'] == 1
+
+
+def test_admins_mark_a_residence_nsfas_accredited(client, admin_headers, make_property):
+    _seed(make_property)
+    residence = make_property('Juta House')
+    response = client.put(f'/api/admin/properties/{residence.id}', json={'nsfas_accredited': True}, headers=admin_headers)
+    assert response.status_code == 200
+    assert response.json['property']['nsfas_accredited'] is True
+    assert client.get(f'/api/properties/{residence.id}').json['property']['nsfas_accredited'] is True
+    # The count covers the admin's whole scope, whatever page is showing.
+    assert client.get('/api/admin/properties?per_page=5', headers=admin_headers).json['accredited'] == 1
+
+    # Only a real true/false is accepted: the string "false" must not mark it accredited.
+    refused = client.put(f'/api/admin/properties/{residence.id}', json={'nsfas_accredited': 'false', 'name': 'Renamed'}, headers=admin_headers)
+    assert refused.status_code == 400
+    unchanged = client.get(f'/api/properties/{residence.id}').json['property']
+    assert (unchanged['nsfas_accredited'], unchanged['name']) == (True, 'Juta House')
+
+    assert client.put(f'/api/admin/properties/{residence.id}', json={'nsfas_accredited': False}, headers=admin_headers).json['property']['nsfas_accredited'] is False

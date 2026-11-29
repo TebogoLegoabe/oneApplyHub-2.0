@@ -92,6 +92,29 @@ test.describe('Admin — moderation', () => {
     expect(JSON.stringify(mine)).toContain('approved');
   });
 
+  test('an admin marks a residence as NSFAS accredited and students see the badge', async ({ page, request }) => {
+    const thutong = await residence(request, 'Thutong');
+    expect(thutong.nsfas_accredited).toBe(false);
+    try {
+      await login(page, ADMIN);
+      await openTab(page, 'Properties');
+      await page.getByLabel('Search properties').fill('Thutong');
+      await expect(page.getByText('1 found', { exact: true })).toBeVisible();
+      const toggle = page.getByRole('switch', { name: 'NSFAS accredited: Thutong' });
+      await expect(toggle).toHaveAttribute('aria-checked', 'false');
+      await toggle.click();
+      await expect(page.getByText('Thutong marked as NSFAS accredited.')).toBeVisible();
+      await expect(toggle).toHaveAttribute('aria-checked', 'true');
+
+      await page.goto(`/properties/${thutong.id}`);
+      await expect(page.getByTestId('nsfas-badge')).toHaveText('NSFAS accredited');
+    } finally {
+      // Other tests count the seeded NSFAS residences, so put the flag back.
+      const { access_token: adminToken } = await (await request.post(`${API}/auth/login`, { data: ADMIN })).json();
+      await request.put(`${API}/admin/properties/${thutong.id}`, { headers: { Authorization: `Bearer ${adminToken}` }, data: { nsfas_accredited: false } });
+    }
+  });
+
   test('a super admin can reseed opportunities from the data file', async ({ page }) => {
     await login(page, ADMIN);
     await page.getByRole('button', { name: 'Reseed', exact: true }).click();
