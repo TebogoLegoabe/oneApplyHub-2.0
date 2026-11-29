@@ -7,6 +7,7 @@ export { default as Chip } from './Chip';
 export { default as CtaBand } from './CtaBand';
 export { default as EmptyState } from './EmptyState';
 export { default as PageHeader } from './PageHeader';
+export { default as Pagination, paginate, pageItems } from './Pagination';
 export { default as PhotoCredit } from './PhotoCredit';
 export { Spinner, PageLoader, Skeleton } from './Spinner';
 export { default as Modal } from './Modal';

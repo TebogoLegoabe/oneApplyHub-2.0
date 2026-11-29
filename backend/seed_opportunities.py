@@ -9,10 +9,13 @@ os.environ.setdefault('FLASK_ENV', 'production')
 from app import create_app, db
 from app.models import Opportunity
 
+# Next to this script, so it runs from backend/ or the repo root alike.
+DATA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'opportunities.json')
+
 app = create_app()
 
 with app.app_context():
-    with open('backend/data/opportunities.json') as f:
+    with open(DATA_FILE, encoding='utf-8') as f:
         data = json.load(f)
 
     Opportunity.query.delete()

@@ -1,5 +1,11 @@
 const { test, expect, ADMIN, login } = require('./fixtures');
 
+/** The Properties tab pages its table, so narrow it to one residence before using its row. */
+const findProperty = async (page, name) => {
+  await page.getByLabel('Search properties').fill(name);
+  await expect(page.getByText('1 found', { exact: true })).toBeVisible();
+};
+
 test.describe('Admin — pin a residence on the map', () => {
   test('an admin places the missing pin, students see distances, then the pin is removed', async ({ page }) => {
     await login(page, ADMIN);
@@ -8,6 +14,7 @@ test.describe('Admin — pin a residence on the map', () => {
 
     // Seed data: Skyways plus the two Campus Central residences still need pins.
     await expect(page.getByText('3 without a map pin')).toBeVisible();
+    await findProperty(page, 'Skyways');
     const row = page.getByRole('row', { name: /Student Digz - Skyways/ });
     await expect(row.getByText('No pin')).toBeVisible();
     await row.getByRole('button', { name: 'Set map location for Student Digz - Skyways' }).click();
@@ -44,6 +51,7 @@ test.describe('Admin — pin a residence on the map', () => {
     // Clean up: remove the pin again so the suite is repeatable.
     await page.goto('/admin');
     await page.getByRole('button', { name: /^Properties/ }).click();
+    await findProperty(page, 'Skyways');
     await page.getByRole('row', { name: /Student Digz - Skyways/ }).getByRole('button', { name: /Set map location/ }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Remove pin' }).click();
     await expect(page.getByText('Map pin removed for Student Digz - Skyways.')).toBeVisible();
@@ -54,6 +62,7 @@ test.describe('Admin — pin a residence on the map', () => {
   test('impossible coordinates cannot be saved', async ({ page }) => {
     await login(page, ADMIN);
     await page.getByRole('button', { name: /^Properties/ }).click();
+    await findProperty(page, 'Skyways');
     await page.getByRole('row', { name: /Student Digz - Skyways/ }).getByRole('button', { name: /Set map location/ }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Latitude').fill('95');
@@ -62,5 +71,28 @@ test.describe('Admin — pin a residence on the map', () => {
     await expect(dialog.getByRole('button', { name: 'Save location' })).toBeDisabled();
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toBeHidden();
+  });
+
+  test('admins page through every property and can list only the ones missing a pin', async ({ page }) => {
+    await login(page, ADMIN);
+    await page.getByRole('button', { name: /^Properties/ }).click();
+    await expect(page.getByText('62 total', { exact: true })).toBeVisible();
+    const rows = page.getByRole('table').getByRole('row');
+    const pager = page.getByRole('navigation', { name: 'Property pages' });
+    await expect(rows).toHaveCount(25 + 1); // plus the header row
+    await expect(pager.getByText('Page 1 of 3', { exact: true })).toBeAttached();
+
+    // 62 properties at 25 a page leaves 12 on the last page.
+    await pager.getByRole('button', { name: 'Page 3', exact: true }).click();
+    await expect(pager.getByRole('button', { name: 'Page 3', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(rows).toHaveCount(12 + 1);
+
+    // The filter goes back to the first page and shows only residences without a pin.
+    await page.getByRole('button', { name: 'Missing a map pin' }).click();
+    await expect(page.getByText('3 found', { exact: true })).toBeVisible();
+    await expect(rows).toHaveCount(3 + 1);
+    await expect(pager).toBeHidden();
+    for (const row of await rows.all()) if (!(await row.getByRole('columnheader').count())) await expect(row.getByText('No pin')).toBeVisible();
+    await expect(page.getByText('3 without a map pin')).toBeVisible();
   });
 });

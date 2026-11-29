@@ -48,11 +48,25 @@ Walking estimates use a detour factor of 1.4× the straight line at 4.5 km/h, ca
 - Students can view their own application status
 - Documents can be uploaded later while an application is pending
 
+### Student dashboard
+
+- Next steps with a progress bar: verify your email, complete your profile, apply for accommodation, turn on two-factor sign-in, review a residence
+- Your application at a glance, with the status from each residence you chose
+- Residences near your campus or college, closest first with walking times. The choice is remembered on the device
+- Closing soon: bursaries and programmes you can still apply for, soonest deadline first
+
+### Opportunities Hub
+
+- Bursaries, internships and graduate programmes, each linking to the provider's own page
+- Open listings first, then ones with no fixed date, then closed ones, which stay listed so students know when to come back. A listing is still open on its deadline day
+- Search, filters, sort and the current page are kept in the URL, so a view can be shared or bookmarked. 10 listings a page
+
 ### Admin roles
 
 - Super admin: `info@oneapplyhub.co.za`
 - Super admin can manage all users, properties, reviews, applications, and managing-admin assignments
 - Managing admins can manage only assigned properties and the students/applications linked to those properties
+- Admin lists (properties, reviews, users, applications) load 25 rows a page, with totals counted on the server. Properties also has search and a **Missing a map pin** filter
 
 ## 🛠️ Tech stack
 
@@ -427,6 +441,25 @@ Optional frontend settings (see `frontend/.env.example`):
 | `REACT_APP_MAP_ATTRIBUTION` | © OpenStreetMap contributors | Must stay visible on the map. |
 | `REACT_APP_ROUTING_URL` | FOSSGIS OSRM (`routing.openstreetmap.de/routed-foot`) | Light use only; routes are fetched on click and cached. Empty value hides the button. |
 
+## 🎓 Opportunities Hub data
+
+Bursaries live in `backend/data/bursaries.json`, and internships and graduate programmes in `backend/data/opportunities.json`. Each listing was checked against the provider's official page on 28 November 2026 and links to it, since the provider has the final word on dates and requirements. Deadlines move every year, so check the files again before each application season.
+
+- `deadline` is a date (`YYYY-MM-DD`) for bursaries and an ISO date-time for opportunities. Use `null` when there is no fixed closing date (talent pools, rolling intakes); the site then shows "No fixed deadline".
+- Closed listings stay on the site, marked **Closed** and listed last, so students can see a programme exists and when it usually opens.
+- For opportunities, `status: "open"` means published. The public API hides anything else.
+
+To update a database that's already running:
+
+```powershell
+cd backend
+python seed_bursaries.py --dry-run   # preview: adds new titles, updates existing ones matched by title
+python seed_bursaries.py
+python seed_opportunities.py         # replaces ALL opportunities with the ones in the file
+```
+
+The admin dashboard's **Overview → Reseed** button does the same as `seed_opportunities.py`. Both delete every opportunity first, including ones added in the dashboard, so copy any you want to keep into `opportunities.json` before you run them.
+
 ## ✅ Testing
 
 Backend unit/API tests (SQLite, no Postgres needed):
@@ -455,7 +488,7 @@ npm run e2e:test                  # re-run tests without rebuilding
 npx playwright show-report e2e-report
 ```
 
-The suite covers the home page (photos and credits, campus and college explorer), search and filters, distance sorting and radius from campuses and colleges, "Near me", the list/map toggle (pins, clusters, previews), property detail distances and walking routes, the sign-in page, registration with email verification, sign in/out, the admin location picker, content pages, mobile layouts, and automated WCAG 2.1 AA checks with axe-core in light and dark mode.
+The suite covers the home page (photos and credits, campus and college explorer), search and filters, distance sorting and radius from campuses and colleges, "Near me", the list/map toggle (pins, clusters, previews), property detail distances and walking routes, the sign-in page, registration with email verification, sign in/out, the student dashboard (next steps, residences near the chosen campus, closing-soon deadlines), the Opportunities Hub and internships page (search, filters and pages kept in the URL, closed listings last), the admin location picker and paged admin tables, content pages, mobile layouts, and automated WCAG 2.1 AA checks with axe-core in light and dark mode.
 
 ## 🔐 Secrets and production notes
 

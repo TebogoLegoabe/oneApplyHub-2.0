@@ -103,8 +103,18 @@ export const bursariesAPI = {
 };
 
 // Opportunities API
+const OPPORTUNITY_PAGE_SIZE = 50; // the largest page the list endpoint serves
+
 export const opportunitiesAPI = {
-  getOpportunities: () => api.get('/opportunities'),
+  getOpportunities: (params = {}) => api.get('/opportunities', { params }),
+  /** Every published opportunity. The list endpoint pages its results, so read each page. */
+  getAllOpportunities: async () => {
+    const fetchPage = (page) => api.get('/opportunities', { params: { per_page: OPPORTUNITY_PAGE_SIZE, page } });
+    const first = await fetchPage(1);
+    const remaining = Array.from({ length: Math.max(0, (first.data.pages || 1) - 1) }, (_, index) => fetchPage(index + 2));
+    const responses = [first, ...(await Promise.all(remaining))];
+    return responses.flatMap((response) => response.data.opportunities || []);
+  },
 };
 
 // Reviews API

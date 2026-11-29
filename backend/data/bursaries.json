@@ -6,17 +6,17 @@
     "field": "general",
     "amount": "Full tuition + accommodation + allowances",
     "amountValue": 0,
-    "deadline": "2026-11-30",
+    "deadline": "2026-10-31",
     "level": ["undergraduate"],
     "university": "all",
-    "description": "Comprehensive financial aid for students from poor and working-class families at public universities and TVET colleges.",
+    "description": "Comprehensive financial aid for students from poor and working-class families at public universities and TVET colleges. Applications for 2027 closed on 31 October 2026; funding outcomes are released from December 2026.",
     "requirements": [
       "South African citizen",
       "Household income ≤ R350 000/yr",
       "Enrolled at accredited public institution"
     ],
     "applicationUrl": "https://www.nsfas.org.za",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Funza Lushaka Teaching Bursary",
@@ -25,10 +25,10 @@
     "field": "education",
     "amount": "Full tuition + accommodation + book allowance",
     "amountValue": 0,
-    "deadline": "2026-09-30",
+    "deadline": "2027-01-31",
     "level": ["undergraduate"],
     "university": "all",
-    "description": "For students pursuing a teaching qualification in a priority subject. Recipients must teach in a public school for the same number of years funded.",
+    "description": "For students pursuing a teaching qualification in a priority subject. Recipients must teach in a public school for the same number of years funded. For 2027, new applicants can apply until 31 January 2027; current bursars re-apply by 30 November 2026.",
     "requirements": [
       "Studying Education at an accredited university",
       "Priority subject (Maths, Science, Languages)",
@@ -55,7 +55,7 @@
       "Research proposal"
     ],
     "applicationUrl": "https://www.nrf.ac.za/dsti-nrf-honours-funding-for-the-2026-academic-year/",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Eskom Scholarship",
@@ -75,7 +75,7 @@
       "Financial need"
     ],
     "applicationUrl": "https://eskomcareers.ci.hr/applicant/index.php?controller=Page&name=bursaries",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Anglo American Bursary",
@@ -95,7 +95,7 @@
       "Work-back agreement"
     ],
     "applicationUrl": "https://www.angloamericankumba.com/careers/graduates-and-bursaries",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Sasol Bursary Programme",
@@ -115,7 +115,7 @@
       "South African citizen"
     ],
     "applicationUrl": "https://www.sasolbursaries.com/welcome/",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Transnet Bursary",
@@ -135,7 +135,7 @@
       "Financial need demonstrated"
     ],
     "applicationUrl": "https://www.transnet.net/YouthDevelopmentProgrammes",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "BHP Bursary (South Africa)",
@@ -154,7 +154,7 @@
       "South African citizen"
     ],
     "applicationUrl": "https://www.bhp.com/careers/students-and-graduates",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "MTN Bursary Programme",
@@ -174,7 +174,7 @@
       "Leadership qualities"
     ],
     "applicationUrl": "https://www.mtn.com/mtn-bursary/",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Vodacom e-School Bursary",
@@ -193,7 +193,7 @@
       "South African citizen"
     ],
     "applicationUrl": "https://www.vodacom.com/bursary-programme.php",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Standard Bank IT Bursary",
@@ -213,7 +213,7 @@
       "Work-back agreement"
     ],
     "applicationUrl": "https://www.standardbank.com/sbg/standard-bank-group/careers/early-careers/bursaries",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Department of Health Bursary",
@@ -233,7 +233,7 @@
       "Commitment to public service"
     ],
     "applicationUrl": "https://www.health.gov.za/bursaries",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Discovery Health Bursary",
@@ -253,7 +253,7 @@
       "Leadership potential"
     ],
     "applicationUrl": "https://www.discovery.co.za/corporate/discovery-foundation-awards",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Netcare Bursary (Nursing)",
@@ -272,7 +272,7 @@
       "Matric with Biology and English"
     ],
     "applicationUrl": "https://www.netcare.co.za/careers/bursaries",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "FirstRand Bursary",
@@ -292,7 +292,7 @@
       "Work-back agreement"
     ],
     "applicationUrl": "https://www.firstrand.co.za/foundations/scholarships/",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Investec Bursary",
@@ -312,7 +312,7 @@
       "Demonstrated leadership"
     ],
     "applicationUrl": "https://www.investec.com/en_za/welcome-to-investec/sustainability/our-community/bursaries/tertiary-bursary-programme.html",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Old Mutual Actuarial Bursary",
@@ -331,7 +331,7 @@
       "South African citizen"
     ],
     "applicationUrl": "https://www.oldmutual.co.za/careers/bursaries/",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Mastercard Foundation Scholars",
@@ -351,7 +351,7 @@
       "African citizen"
     ],
     "applicationUrl": "https://mastercardfdn.org/en/what-we-do/our-programs/mastercard-foundation-scholars-program/where-to-apply/",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "SAICA CA(SA) Bursary",
@@ -371,7 +371,7 @@
       "Intent to qualify as CA(SA)"
     ],
     "applicationUrl": "https://www.thuthukabursaryfund.co.za/",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "PwC Bursary",
@@ -390,7 +390,7 @@
       "South African citizen"
     ],
     "applicationUrl": "https://www.pwc.co.za/en/careers/learners/learners-bursaries.html",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Deloitte Bursary",
@@ -410,7 +410,7 @@
       "Work-back agreement"
     ],
     "applicationUrl": "https://www.deloitte.com/za/en/careers/explore-your-fit/students/financial-contribution.html",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "KPMG Bursary",
@@ -429,7 +429,7 @@
       "South African citizen"
     ],
     "applicationUrl": "https://kpmg.com/za/en/careers/graduate-opportunities/bursaries.html",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Allan Gray Orbis Foundation",
@@ -449,7 +449,7 @@
       "South African citizen"
     ],
     "applicationUrl": "https://allangrayorbis.org/programmes/fellowship/",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Legal Aid SA Bursary",
@@ -469,7 +469,7 @@
       "Commitment to public service"
     ],
     "applicationUrl": "https://legal-aid.co.za/working-at-legal-aid-south-africa/",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Golden Key Merit Scholarship",
@@ -488,7 +488,7 @@
       "Community involvement and leadership"
     ],
     "applicationUrl": "https://scholarships.goldenkey.org/",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Absa Bursary Programme",
@@ -508,7 +508,7 @@
       "Financial need"
     ],
     "applicationUrl": "https://bursaries.feenix.org/absa/apply-now/",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Sanlam Bursary Programme (Actuarial Science)",
@@ -528,7 +528,7 @@
       "South African citizen"
     ],
     "applicationUrl": "https://www.sanlam.co.za/careers/pages/bursaries.aspx",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Exxaro Student Bursary",
@@ -548,7 +548,7 @@
       "Financial need"
     ],
     "applicationUrl": "https://www.exxaro.com/careers/student-hub/",
-    "status": "Open"
+    "status": "Closed"
   },
   {
     "title": "Toyota South Africa Bursary",
@@ -567,6 +567,62 @@
       "Academic average ≥ 60%"
     ],
     "applicationUrl": "https://jobs.toyota.co.za/content/Bursary-Opportunity/?locale=en_GB",
+    "status": "Closed"
+  },
+  {
+    "title": "PSG Bursary Programme 2027",
+    "provider": "PSG Financial Services",
+    "funder": "corporate",
+    "field": "business",
+    "amount": "Bursary plus automatic entry into the PSG Graduate Programme",
+    "amountValue": 0,
+    "deadline": "2026-12-20",
+    "level": ["undergraduate", "honours", "masters"],
+    "university": "all",
+    "description": "For final-year and postgraduate students in actuarial science, computer science, engineering and commerce who need financial support. Bursary holders get automatic entry into the PSG Graduate Programme.",
+    "requirements": [
+      "Final-year or postgraduate student",
+      "Actuarial science, computer science, engineering or commerce",
+      "Proof of financial need",
+      "Complete application (incomplete applications are disqualified)"
+    ],
+    "applicationUrl": "https://www.psg.co.za/careers",
+    "status": "Open"
+  },
+  {
+    "title": "FirstRand International Postgraduate Scholarships 2027/28",
+    "provider": "FirstRand",
+    "funder": "corporate",
+    "field": "general",
+    "amount": "Up to R2 million (FirstRand Empowerment Foundation award)",
+    "amountValue": 2000000,
+    "deadline": "2027-02-25",
+    "level": ["masters", "phd"],
+    "university": "all",
+    "description": "Scholarships for a Master's degree or PhD at a leading university abroad, including the FirstRand Empowerment Foundation award. Applications for 2027/28 opened on 16 October 2026; no late applications are accepted.",
+    "requirements": [
+      "Applying for a Master's or PhD abroad for 2027/28",
+      "University acceptance letter sent by 9 April 2027"
+    ],
+    "applicationUrl": "https://bursaries.firstrand.co.za/",
+    "status": "Open"
+  },
+  {
+    "title": "Gauteng City Region Academy (GCRA) Bursary",
+    "provider": "Gauteng Provincial Government",
+    "funder": "government",
+    "field": "general",
+    "amount": "Funding for undergraduate or postgraduate study",
+    "amountValue": 0,
+    "deadline": null,
+    "level": ["undergraduate", "honours", "masters"],
+    "university": "all",
+    "description": "The Gauteng Provincial Government's bursary for young people living in Gauteng. The next round is announced on the GCRA bursary portal; previous rounds opened around November.",
+    "requirements": [
+      "Gauteng resident aged 18 to 35",
+      "Accepted for an undergraduate or postgraduate qualification at a higher education institution"
+    ],
+    "applicationUrl": "https://gcrabursary.gauteng.gov.za/",
     "status": "Open"
   }
 ]

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import {
   Search, ExternalLink, BookOpen, Award, CheckCircle2, CalendarClock, Cpu, HeartPulse, Briefcase, Scale, FlaskConical,
@@ -6,10 +6,14 @@ import {
   FileCheck2, Layers,
 } from 'lucide-react';
 import { bursariesAPI, opportunitiesAPI } from '../services/api';
-import OpportunityCard, { daysUntil, formatDeadline, DeadlineChip } from '../components/OpportunityCard';
-import { Alert, Badge, Button, Chip, CtaBand, EmptyState, Input, PageHeader, Select, Skeleton } from '../components/ui';
+import OpportunityCard, { DeadlineChip } from '../components/OpportunityCard';
+import { Alert, Badge, Button, Chip, CtaBand, EmptyState, Input, PageHeader, Pagination, Select, Skeleton, paginate } from '../components/ui';
+import { useDebouncedSearch, useQueryFilters } from '../hooks/useQueryFilters';
 import { PHOTOS } from '../constants/photos';
+import { byDeadline, daysUntil, deadlineState, formatDeadline, isOpen } from '../utils/deadlines';
 import { cn } from '../utils/cn';
+
+const PER_PAGE = 10;
 
 const FIELDS = [
   { value: 'all', label: 'All fields', icon: Layers },
@@ -30,15 +34,32 @@ const TABS = [
   { id: 'graduate', title: 'Graduate roles', text: 'Entry-level programmes for final-year students and graduates.', icon: GraduationCap },
   { id: 'competitions', title: 'Competitions', text: 'Hackathons, case challenges, and innovation programmes.', icon: Target, comingSoon: true },
 ];
+const TAB_IDS = TABS.filter((tab) => !tab.comingSoon).map((tab) => tab.id);
 
 const STATUS_OPTIONS = [
-  { value: 'all', label: 'All' },
-  { value: 'open', label: 'Open' },
-  { value: 'closing-soon', label: 'Closing soon' },
-  { value: 'expired', label: 'Closed' },
+  { value: 'all', label: 'Any deadline' },
+  { value: 'open', label: 'Open now' },
+  { value: 'closing-soon', label: 'Closing within 30 days' },
+  { value: 'closed', label: 'Closed' },
 ];
 
-const INITIAL_FILTERS = { field: 'all', funder: 'all', level: 'all', status: 'all', search: '' };
+// Every sort keeps what a student can still apply for ahead of closed opportunities.
+const openFirst = (a, b) => Number(isOpen(b)) - Number(isOpen(a));
+const SORTS = [
+  { value: 'deadline', label: 'Closing soonest', compare: byDeadline },
+  { value: 'value', label: 'Highest value', compare: (a, b) => openFirst(a, b) || (b.amountValue || 0) - (a.amountValue || 0) || byDeadline(a, b), bursariesOnly: true },
+  { value: 'title', label: 'Name A–Z', compare: (a, b) => openFirst(a, b) || String(a.title).localeCompare(String(b.title)) },
+];
+
+const STUDY_LEVELS = [
+  { value: 'undergraduate', label: 'Undergraduate' },
+  { value: 'honours', label: 'Honours' },
+  { value: 'masters', label: 'Masters' },
+  { value: 'phd', label: 'PhD' },
+];
+const LEVEL_LABELS = Object.fromEntries(STUDY_LEVELS.map(({ value, label }) => [value, label]));
+
+const DEFAULTS = { tab: 'bursaries', q: '', field: 'all', funder: 'all', level: 'all', status: 'all', sort: 'deadline', page: '1' };
 
 const CHECKLIST = [
   { icon: Bookmark, title: 'Shortlist early', text: 'Keep a list of bursaries and their deadlines in one place.' },
@@ -48,10 +69,10 @@ const CHECKLIST = [
 
 const matchesStatus = (item, status) => {
   if (status === 'all') return true;
-  const days = daysUntil(item.deadline);
-  if (status === 'expired') return days <= 0;
-  if (status === 'closing-soon') return days > 0 && days <= 30;
-  return days > 0; // open
+  const state = deadlineState(item);
+  if (status === 'closed' || status === 'expired') return state === 'closed';
+  if (status === 'closing-soon') return state === 'closing-soon';
+  return state !== 'closed'; // open now: open, closing soon, or no fixed date
 };
 
 const FieldIcon = ({ field, className = 'h-5 w-5' }) => {
@@ -63,7 +84,7 @@ const FieldIcon = ({ field, className = 'h-5 w-5' }) => {
 const BursaryCard = ({ bursary }) => {
   const [expanded, setExpanded] = useState(false);
   const days = daysUntil(bursary.deadline);
-  const expired = days <= 0;
+  const expired = days < 0;
   const fieldLabel = FIELDS.find((item) => item.value === bursary.field)?.label || bursary.field;
   const requirements = Array.isArray(bursary.requirements) ? bursary.requirements : [];
   const levels = Array.isArray(bursary.level) ? bursary.level : [];
@@ -74,6 +95,7 @@ const BursaryCard = ({ bursary }) => {
         'rounded-xl border border-slate-200 p-5 shadow-card transition-colors hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 sm:p-6',
         expired ? 'bg-slate-50 dark:bg-slate-900/60' : 'bg-white dark:bg-slate-900',
       )}
+      data-testid="opportunity-item"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 gap-3">
@@ -91,7 +113,7 @@ const BursaryCard = ({ bursary }) => {
       <div className="mt-3 flex flex-wrap gap-1.5">
         {fieldLabel && <Badge tone="brand" size="sm">{fieldLabel}</Badge>}
         {bursary.funder && <Badge size="sm" className="capitalize">{bursary.funder}</Badge>}
-        {levels.map((level) => <Badge key={level} size="sm" className="capitalize">{level}</Badge>)}
+        {levels.map((level) => <Badge key={level} size="sm">{LEVEL_LABELS[level] || level}</Badge>)}
       </div>
 
       {bursary.amount && <p className="mt-3 text-sm font-semibold text-emerald-700 dark:text-emerald-400">{bursary.amount}</p>}
@@ -133,14 +155,18 @@ const BursaryCard = ({ bursary }) => {
 
 const BursaryPage = () => {
   const { isAuthenticated } = useAuth();
-  const [activeTab, setActiveTab] = useState('bursaries');
-  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [filters, update] = useQueryFilters(DEFAULTS);
   const [bursaries, setBursaries] = useState([]);
   const [opportunities, setOpportunities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const listTop = useRef(null);
+  const [searchDraft, changeSearch, resetSearch] = useDebouncedSearch(filters.q, (value) => update({ q: value }));
 
-  const setFilter = (key, value) => setFilters((previous) => ({ ...previous, [key]: value }));
+  const activeTab = TAB_IDS.includes(filters.tab) ? filters.tab : 'bursaries';
+  const isBursaryTab = activeTab === 'bursaries';
+  const sorts = SORTS.filter((sort) => isBursaryTab || !sort.bursariesOnly);
+  const sort = sorts.find((item) => item.value === filters.sort) || sorts[0];
 
   useEffect(() => {
     let cancelled = false;
@@ -149,19 +175,17 @@ const BursaryPage = () => {
     // Each feed fails independently so one outage never blanks the whole hub.
     Promise.all([
       bursariesAPI.getBursaries().catch(() => null),
-      opportunitiesAPI.getOpportunities().catch(() => null),
+      opportunitiesAPI.getAllOpportunities().catch(() => null),
     ])
-      .then(([bursariesResponse, opportunitiesResponse]) => {
+      .then(([bursariesResponse, opportunityList]) => {
         if (cancelled) return;
         setBursaries(bursariesResponse?.data?.bursaries || []);
-        setOpportunities(opportunitiesResponse?.data?.opportunities || []);
-        if (!bursariesResponse && !opportunitiesResponse) setError('We could not load opportunities right now. Please try again later.');
+        setOpportunities(opportunityList || []);
+        if (!bursariesResponse && !opportunityList) setError('We could not load opportunities right now. Please try again later.');
       })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, []);
-
-  const isBursaryTab = activeTab === 'bursaries';
 
   const currentItems = useMemo(() => {
     if (isBursaryTab) return bursaries;
@@ -170,7 +194,7 @@ const BursaryPage = () => {
   }, [activeTab, isBursaryTab, bursaries, opportunities]);
 
   const filtered = useMemo(() => {
-    const query = filters.search.trim().toLowerCase();
+    const query = filters.q.trim().toLowerCase();
     return currentItems
       .filter((item) => {
         if (isBursaryTab) {
@@ -179,19 +203,31 @@ const BursaryPage = () => {
           if (filters.level !== 'all' && !(item.level || []).includes(filters.level)) return false;
         }
         if (!matchesStatus(item, filters.status)) return false;
-        if (query && ![item.title, item.provider, item.field, item.description].some((value) => value && String(value).toLowerCase().includes(query))) return false;
+        if (query && ![item.title, item.provider, item.field, item.description, item.location].some((value) => value && String(value).toLowerCase().includes(query))) return false;
         return true;
       })
-      .sort((a, b) => new Date(a.deadline || '2999-12-31') - new Date(b.deadline || '2999-12-31'));
-  }, [currentItems, filters, isBursaryTab]);
+      .sort(sort.compare);
+  }, [currentItems, filters, isBursaryTab, sort]);
+
+  const { pageItems: visible, page, totalPages } = paginate(filtered, Number(filters.page) || 1, PER_PAGE);
 
   const openCount = currentItems.filter((item) => matchesStatus(item, 'open')).length;
   const urgentCount = currentItems.filter((item) => matchesStatus(item, 'closing-soon')).length;
-  const hasActiveFilters = filters.field !== 'all' || filters.funder !== 'all' || filters.level !== 'all' || filters.status !== 'all' || Boolean(filters.search);
+  const closedCount = currentItems.length - openCount;
+  const hasActiveFilters = filters.field !== 'all' || filters.funder !== 'all' || filters.level !== 'all' || filters.status !== 'all' || Boolean(filters.q);
   const activeTabMeta = TABS.find((tab) => tab.id === activeTab);
   const listTitle = isBursaryTab
     ? (filters.field !== 'all' ? FIELDS.find((item) => item.value === filters.field)?.label : 'All bursaries')
     : activeTabMeta?.title;
+
+  const clearFilters = () => {
+    resetSearch();
+    update({ q: '', field: 'all', funder: 'all', level: 'all', status: 'all' });
+  };
+  const switchTab = (id) => {
+    resetSearch();
+    update({ tab: id, q: '', field: 'all', funder: 'all', level: 'all', status: 'all', sort: 'deadline' });
+  };
 
   const STAT_TILES = [
     { value: filtered.length, label: 'Matching' },
@@ -206,7 +242,7 @@ const BursaryPage = () => {
         eyebrow="Opportunities Hub"
         icon={Award}
         title="Student opportunities"
-        description="Bursaries, internships, and graduate programmes in one place. Competitions are coming soon."
+        description="Bursaries, internships, and graduate programmes in one place, with the ones you can still apply for first. Competitions are coming soon."
         image={PHOTOS.witsLibraryLawns}
         className="mb-4"
       />
@@ -221,7 +257,7 @@ const BursaryPage = () => {
               role="tab"
               aria-selected={active}
               disabled={comingSoon}
-              onClick={() => { setActiveTab(id); setFilters(INITIAL_FILTERS); }}
+              onClick={() => switchTab(id)}
               className={cn(
                 'rounded-xl border p-4 text-left shadow-card transition-colors',
                 active
@@ -254,7 +290,7 @@ const BursaryPage = () => {
               key={label}
               type={clickable ? 'button' : undefined}
               aria-pressed={clickable ? active : undefined}
-              onClick={clickable ? () => setFilter('status', active ? 'all' : status) : undefined}
+              onClick={clickable ? () => update({ status: active ? 'all' : status }) : undefined}
               className={cn(
                 'rounded-xl border p-4 text-left shadow-card transition-colors',
                 active ? 'border-brand-300 bg-brand-50 dark:border-brand-700 dark:bg-brand-500/10' : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900',
@@ -273,29 +309,30 @@ const BursaryPage = () => {
           <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Field of study</p>
           <div className="flex flex-wrap gap-2">
             {FIELDS.map(({ value, label, icon }) => (
-              <Chip key={value} icon={icon} active={filters.field === value} onClick={() => setFilter('field', value)}>{label}</Chip>
+              <Chip key={value} icon={icon} active={filters.field === value} onClick={() => update({ field: value })}>{label}</Chip>
             ))}
           </div>
         </section>
       )}
 
       <section className="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 dark:bg-slate-900" aria-label="Search and filters">
-        <div className={cn('grid grid-cols-1 gap-3', isBursaryTab ? 'md:grid-cols-5' : 'md:grid-cols-3')}>
+        {/* Four filters need a row of their own below the search to stay readable beside the sidebar. */}
+        <div className={cn('grid grid-cols-1 gap-3 sm:grid-cols-2', isBursaryTab ? 'xl:grid-cols-4' : 'xl:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]')}>
           <Input
             icon={Search}
             type="search"
             aria-label="Search opportunities or providers"
             placeholder="Search opportunities or providers"
-            wrapperClassName="md:col-span-2"
-            value={filters.search}
-            onChange={(event) => setFilter('search', event.target.value)}
+            wrapperClassName={cn('sm:col-span-2', isBursaryTab ? 'xl:col-span-4' : 'xl:col-span-1')}
+            value={searchDraft}
+            onChange={(event) => changeSearch(event.target.value)}
           />
-          <Select aria-label="Deadline status" value={filters.status} onChange={(event) => setFilter('status', event.target.value)}>
-            {STATUS_OPTIONS.map(({ value, label }) => <option key={value} value={value}>{label === 'All' ? 'Any deadline' : label}</option>)}
+          <Select aria-label="Deadline status" value={filters.status === 'expired' ? 'closed' : filters.status} onChange={(event) => update({ status: event.target.value })}>
+            {STATUS_OPTIONS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
           </Select>
           {isBursaryTab && (
             <>
-              <Select aria-label="Funder type" value={filters.funder} onChange={(event) => setFilter('funder', event.target.value)}>
+              <Select aria-label="Funder type" value={filters.funder} onChange={(event) => update({ funder: event.target.value })}>
                 <option value="all">All funders</option>
                 <option value="government">Government</option>
                 <option value="corporate">Corporate</option>
@@ -303,15 +340,15 @@ const BursaryPage = () => {
                 <option value="professional">Professional body</option>
                 <option value="international">International</option>
               </Select>
-              <Select aria-label="Study level" value={filters.level} onChange={(event) => setFilter('level', event.target.value)}>
+              <Select aria-label="Study level" value={filters.level} onChange={(event) => update({ level: event.target.value })}>
                 <option value="all">All study levels</option>
-                <option value="undergraduate">Undergraduate</option>
-                <option value="honours">Honours</option>
-                <option value="masters">Masters</option>
-                <option value="phd">PhD</option>
+                {STUDY_LEVELS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
               </Select>
             </>
           )}
+          <Select icon={ArrowUpDown} aria-label="Sort opportunities" value={sort.value} onChange={(event) => update({ sort: event.target.value })}>
+            {sorts.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+          </Select>
         </div>
       </section>
 
@@ -325,23 +362,20 @@ const BursaryPage = () => {
         </Alert>
       )}
 
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div ref={listTop} className="mb-4 flex scroll-mt-24 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base font-bold text-slate-950 dark:text-white sm:text-lg" aria-live="polite">
             {listTitle} <span className="font-medium text-slate-500 dark:text-slate-400">({filtered.length})</span>
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Sorted by closest deadline</p>
-        </div>
-        <div className="flex items-center gap-3">
-          {hasActiveFilters && (
-            <Button variant="ghost" size="sm" onClick={() => setFilters(INITIAL_FILTERS)}>
-              <X className="h-3.5 w-3.5" aria-hidden="true" />Clear filters
-            </Button>
-          )}
-          <p className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-            <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />Soonest first
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Open opportunities first{closedCount > 0 && filters.status === 'all' ? ` · ${closedCount} closed ${closedCount === 1 ? 'one is' : 'ones are'} listed last` : ''}
           </p>
         </div>
+        {hasActiveFilters && (
+          <Button variant="ghost" size="sm" onClick={clearFilters}>
+            <X className="h-3.5 w-3.5" aria-hidden="true" />Clear filters
+          </Button>
+        )}
       </div>
 
       {loading ? (
@@ -350,17 +384,22 @@ const BursaryPage = () => {
         </div>
       ) : error ? (
         <Alert tone="error" title="Could not load opportunities" action={<Button size="sm" variant="danger" onClick={() => window.location.reload()}>Retry</Button>}>{error}</Alert>
-      ) : filtered.length > 0 ? (
-        <div className="space-y-3">
-          {filtered.map((item) => (isBursaryTab ? <BursaryCard key={item.id} bursary={item} /> : <OpportunityCard key={item.id} opportunity={item} />))}
-        </div>
+      ) : visible.length > 0 ? (
+        <>
+          <ul className="space-y-3">
+            {visible.map((item) => (
+              <li key={`${activeTab}-${item.id}`}>{isBursaryTab ? <BursaryCard bursary={item} /> : <OpportunityCard opportunity={item} />}</li>
+            ))}
+          </ul>
+          <Pagination page={page} totalPages={totalPages} onChange={(next) => update({ page: next })} scrollTo={listTop} label="Opportunities pages" />
+        </>
       ) : (
         <div className="rounded-xl border border-slate-200 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900">
           <EmptyState
             icon={currentItems.length ? Search : AlertCircle}
             title={currentItems.length ? 'No opportunities match your filters' : `No ${activeTabMeta?.title?.toLowerCase() || 'opportunities'} listed yet`}
             description={currentItems.length ? 'Try a different field, deadline status, or clear your filters.' : 'Check back soon — new listings are added regularly.'}
-            action={currentItems.length ? <Button onClick={() => setFilters(INITIAL_FILTERS)}>Clear filters</Button> : null}
+            action={currentItems.length ? <Button onClick={clearFilters}>Clear filters</Button> : null}
           />
         </div>
       )}

@@ -29,6 +29,11 @@ jest.mock('./services/api', () => {
     pros: 'Close to campus', cons: 'Slow WiFi', recommend: true, helpful_count: 3, created_at: '2026-02-01T10:00:00Z', approved: true,
     author_email: 'thandi@example.com',
   };
+  const opportunity = {
+    id: 5, title: 'Software Intern', provider: 'Acme', opportunity_type: 'internship', location: 'Johannesburg', duration: '6 months',
+    field: 'IT', description: 'Build things.', requirements: 'Final year student', salary_range: 'R8 000 / month',
+    application_url: 'https://acme.example.com', deadline: '2027-03-01', status: 'open',
+  };
   const ok = (data) => Promise.resolve({ data });
   return {
     __esModule: true,
@@ -37,7 +42,10 @@ jest.mock('./services/api', () => {
     mfaAPI: { setup: () => ok({ qr_code: '', secret: 'ABC' }), enable: () => ok({ backup_codes: [] }), disable: () => ok({}) },
     statsAPI: { getStats: () => ok({ properties: 24, students: 900, reviews: 120, avg_rating: 4.2 }) },
     bursariesAPI: { getBursaries: () => ok({ bursaries: [{ id: 1, title: 'NSFAS Bursary', provider: 'NSFAS', funder: 'government', field: 'general', amount: 'Full tuition', deadline: '2027-11-30', level: ['undergraduate'], description: 'Comprehensive aid.', requirements: ['SA citizen'], applicationUrl: 'https://www.nsfas.org.za', status: 'Open' }] }) },
-    opportunitiesAPI: { getOpportunities: () => ok({ opportunities: [{ id: 5, title: 'Software Intern', provider: 'Acme', opportunity_type: 'internship', location: 'Johannesburg', duration: '6 months', field: 'IT', description: 'Build things.', requirements: 'Final year student', salary_range: 'R8 000 / month', application_url: 'https://acme.example.com', deadline: '2027-03-01', status: 'open' }] }) },
+    opportunitiesAPI: {
+      getOpportunities: () => ok({ opportunities: [opportunity], total: 1, pages: 1 }),
+      getAllOpportunities: () => Promise.resolve([opportunity]),
+    },
     propertiesAPI: {
       getProperties: () => ok({ properties: [property], total: 1, pages: 1 }),
       getProperty: () => ok({ property }),

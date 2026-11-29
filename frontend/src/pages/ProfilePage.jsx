@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowRight, BadgeCheck, CalendarDays, Camera, CheckCircle2, Clock, FileText, GraduationCap, KeyRound, Lock, Mail,
+  BadgeCheck, CalendarDays, Camera, CheckCircle2, Clock, GraduationCap, KeyRound, Lock, Mail,
   MessageSquare, PenLine, Shield, ThumbsUp, Trash2, UserRound,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { applicationsAPI, reviewsAPI } from '../services/api';
+import { reviewsAPI } from '../services/api';
+import { useMyApplication } from '../hooks/useMyApplication';
+import ApplicationStatus from '../components/account/ApplicationStatus';
 import { FACULTY_OPTIONS, UNIVERSITY_LABELS, YEAR_OPTIONS } from '../constants/profile';
 import { formatDate } from '../utils/format';
 import { cn } from '../utils/cn';
 import { ScoreBadge } from '../components/reviews/ReviewCard';
-import { Alert, Badge, Button, Input, PageHeader, Select, Skeleton, StatusBadge, UserAvatar, useToast } from '../components/ui';
+import { Alert, Badge, Button, Input, PageHeader, Select, Skeleton, UserAvatar, useToast } from '../components/ui';
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
@@ -306,52 +308,10 @@ const AccountSecurity = ({ user }) => {
 };
 
 const YourApplication = () => {
-  const [state, setState] = useState({ loading: true, application: null, error: '' });
-
-  useEffect(() => {
-    let cancelled = false;
-    applicationsAPI.getMyAccommodation()
-      .then((response) => { if (!cancelled) setState({ loading: false, application: response.data.application, error: '' }); })
-      .catch(() => { if (!cancelled) setState({ loading: false, application: null, error: 'We could not load your application.' }); });
-    return () => { cancelled = true; };
-  }, []);
-
-  const { loading, application, error } = state;
+  const state = useMyApplication();
   return (
     <Section id="application-heading" title="Your application">
-      {loading ? (
-        <Skeleton className="h-24 rounded-lg" />
-      ) : error ? (
-        <Alert tone="error">{error}</Alert>
-      ) : application ? (
-        <div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-mono text-sm font-bold text-slate-950 dark:text-white">{application.reference}</p>
-            <StatusBadge status={application.overall_status} />
-          </div>
-          {application.submitted_at && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Submitted {formatDate(application.submitted_at)}</p>}
-          {application.properties?.length > 0 && (
-            <ul className="mt-3 space-y-2">
-              {application.properties.map((item) => (
-                <li key={item.id} className="flex items-center justify-between gap-2 text-sm">
-                  <span className="truncate text-slate-700 dark:text-slate-200">{item.property_name}</span>
-                  <StatusBadge status={item.status} className="shrink-0" />
-                </li>
-              ))}
-            </ul>
-          )}
-          <Button to="/application?type=accommodation" variant="secondary" size="sm" className="mt-4 w-full">
-            View application<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Button>
-        </div>
-      ) : (
-        <div>
-          <p className="text-sm text-slate-600 dark:text-slate-300">You haven&apos;t applied for accommodation yet. Choose up to three residences in one application.</p>
-          <Button to="/application" size="sm" className="mt-4 w-full">
-            <FileText className="h-3.5 w-3.5" aria-hidden="true" />Start your application
-          </Button>
-        </div>
-      )}
+      <ApplicationStatus state={state} />
     </Section>
   );
 };

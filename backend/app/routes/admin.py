@@ -8,6 +8,7 @@ from functools import wraps
 import cloudinary.uploader
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt_identity, jwt_required
+from sqlalchemy import or_
 
 from app import db, limiter
 from app.models import (
@@ -183,16 +184,30 @@ def list_properties():
     page = request.args.get('page', 1, type=int)
     per_page = min(request.args.get('per_page', 20, type=int), 100)
     status = request.args.get('status', 'all')
+    search = (request.args.get('search') or '').strip()
     query = Property.query
     assigned = _assigned_property_ids(user)
     if assigned is not None:
         query = query.filter(Property.id.in_(assigned)) if assigned else query.filter(False)
+    # Residences still missing a map pin, across every page (the admin badge and filter).
+    unmapped = query.filter(or_(Property.latitude.is_(None), Property.longitude.is_(None))).count()
     if status == 'approved':
         query = query.filter_by(approved=True)
     elif status == 'pending':
         query = query.filter_by(approved=False)
-    results = query.order_by(Property.created_at.desc()).paginate(page=page, per_page=per_page, error_out=False)
-    return jsonify({'properties': [p.to_dict() for p in results.items], 'total': results.total, 'pages': results.pages, 'current_page': page}), 200
+    if request.args.get('missing_pin') in ('1', 'true'):
+        query = query.filter(or_(Property.latitude.is_(None), Property.longitude.is_(None)))
+    if search:
+        term = f'%{search}%'
+        query = query.filter(or_(Property.name.ilike(term), Property.address.ilike(term)))
+    results = query.order_by(Property.created_at.desc(), Property.id.desc()).paginate(page=page, per_page=per_page, error_out=False)
+    return jsonify({
+        'properties': [p.to_dict() for p in results.items],
+        'total': results.total,
+        'pages': results.pages,
+        'current_page': page,
+        'unmapped': unmapped,
+    }), 200
 
 
 def _location_from(data):
@@ -650,15 +665,17 @@ def list_reviews():
     assigned = _assigned_property_ids(user)
     if assigned is not None:
         query = query.filter(Review.property_id.in_(assigned)) if assigned else query.filter(False)
+    # Awaiting moderation across every page (the admin badge).
+    pending = query.filter(Review.approved == False).count()  # noqa: E712
     if status == 'pending':
         query = query.filter(Review.approved == False)  # noqa: E712
     elif status == 'approved':
         query = query.filter(Review.approved == True)  # noqa: E712
-    results = query.order_by(Review.created_at.desc()).paginate(page=page, per_page=per_page, error_out=False)
+    results = query.order_by(Review.created_at.desc(), Review.id.desc()).paginate(page=page, per_page=per_page, error_out=False)
     reviews = []
     for review, prop, applicant in results.items:
         reviews.append({'id': review.id, 'property_id': review.property_id, 'property_name': prop.name, 'user_id': review.user_id, 'author': applicant.name if not review.anonymous else 'Anonymous', 'author_email': applicant.email, 'overall_rating': review.overall_rating, 'review_text': review.review_text[:200] + ('...' if len(review.review_text) > 200 else ''), 'recommend': review.recommend, 'anonymous': review.anonymous, 'approved': review.approved, 'helpful_count': review.helpful_count or 0, 'created_at': review.created_at.isoformat() if review.created_at else None})
-    return jsonify({'reviews': reviews, 'total': results.total, 'pages': results.pages, 'current_page': page}), 200
+    return jsonify({'reviews': reviews, 'total': results.total, 'pages': results.pages, 'current_page': page, 'pending': pending}), 200
 
 
 @admin_bp.route('/reviews/<int:review_id>/approve', methods=['PATCH'])
@@ -824,7 +841,7 @@ def seed_opportunities():
         import os
         from datetime import datetime
         data_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), 'data', 'opportunities.json')
-        with open(data_path) as f:
+        with open(data_path, encoding='utf-8') as f:
             data = json.load(f)
         Opportunity.query.delete()
         db.session.commit()
