@@ -30,6 +30,7 @@ Walking estimates use a detour factor of 1.4× the straight line at 4.5 km/h, ca
 - Helpful votes with server side duplicate prevention
 - Anonymous review option
 - Admin moderation before public display
+- Each residence shows a rating summary (score, star spread, category scores) with its reviews sorted and paged
 
 ### Authentication and security
 
@@ -66,7 +67,7 @@ Walking estimates use a detour factor of 1.4× the straight line at 4.5 km/h, ca
 - Super admin: `info@oneapplyhub.co.za`
 - Super admin can manage all users, properties, reviews, applications, and managing-admin assignments
 - Managing admins can manage only assigned properties and the students/applications linked to those properties
-- Admin lists (properties, reviews, users, applications) load 25 rows a page, with totals counted on the server. Properties also has search and a **Missing a map pin** filter
+- Admin lists (properties, reviews, users, applications) load 25 rows a page, with totals counted on the server. Properties also has search plus **Missing a map pin** and **Approximate pin** filters. Reviews waiting for approval are listed first, in full (every score, pros and cons), with status filters and search
 
 ## 🛠️ Tech stack
 
@@ -426,6 +427,7 @@ Deploying this update to an existing database:
 1. `flask db upgrade` (Railway runs it automatically on deploy) adds the location columns, and data migration `d8e9f0a1b2c3` fills in the pin for every seeded residence that doesn't have one yet. It matches by name, only writes empty pins, and never touches other fields or admin-placed pins. `python backfill_locations.py` does the same job by hand if you ever need it again.
 2. Add the new residences without touching existing ones: `python seed.py --insert-only --dry-run`, then `python seed.py --insert-only`.
 3. Pin anything left over in the admin dashboard: **Properties → Location**. Three seeded residences have no confirmed address yet: Student Digz - Skyways, Campus Central - On Empire and Campus Central - St Andrews.
+4. Most seeded residences (49 of 59) are pinned only to their street, so the site shows their distances with a "~". In **Properties**, the **Approximate pin** filter lists them; open **Location** and place each pin on its building. Start with the ones near campus (for example the Jorissen and Juta Street residences), since those decide which residences look nearest.
 
 Campuses and colleges (names, coordinates, map groups) are defined in `frontend/src/constants/campuses.js`.
 
@@ -488,7 +490,7 @@ npm run e2e:test                  # re-run tests without rebuilding
 npx playwright show-report e2e-report
 ```
 
-The suite covers the home page (photos and credits, campus and college explorer), search and filters, distance sorting and radius from campuses and colleges, "Near me", the list/map toggle (pins, clusters, previews), property detail distances and walking routes, the sign-in page, registration with email verification, sign in/out, the student dashboard (next steps, residences near the chosen campus, closing-soon deadlines), the Opportunities Hub and internships page (search, filters and pages kept in the URL, closed listings last), the admin location picker and paged admin tables, content pages, mobile layouts, and automated WCAG 2.1 AA checks with axe-core in light and dark mode.
+The suite covers the home page (photos and credits, campus and college explorer), search and filters, distance sorting and radius from campuses and colleges, "Near me", the list/map toggle (pins, clusters, previews), property detail distances and walking routes, the sign-in page, registration with email verification, sign in/out, the student dashboard (next steps, residences near the chosen campus, closing-soon deadlines), the Opportunities Hub and internships page (search, filters and pages kept in the URL, closed listings last), the admin location picker and paged admin tables, admin moderation (publishing a review, deciding an application, reseeding opportunities), two-factor setup and sign-in with an app code or a backup code, content pages, mobile layouts, and automated WCAG 2.1 AA checks with axe-core in light and dark mode.
 
 ## 🔐 Secrets and production notes
 
