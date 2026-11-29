@@ -18,7 +18,7 @@ test.describe('Reviews, bursaries and internships', () => {
     const summary = page.getByRole('region', { name: 'Overall rating' });
     await expect(summary).toContainText('4.0');
     await expect(summary).toContainText('Very good');
-    await expect(summary).toContainText('From 4 verified reviews');
+    await expect(summary).toContainText('From 4 student reviews');
     await expect(summary).toContainText('75% would recommend');
     await expect(summary.getByText('4 stars: 2 reviews')).toBeAttached();
     // Category averages, e.g. location (5 + 4 + 5 + 4) / 4.
@@ -27,7 +27,7 @@ test.describe('Reviews, bursaries and internships', () => {
     // The star filter narrows the list but the summary still covers every review.
     await page.getByLabel('Minimum rating').selectOption('4');
     await expect(page.getByText('3 reviews found')).toBeVisible();
-    await expect(summary).toContainText('From 4 verified reviews');
+    await expect(summary).toContainText('From 4 student reviews');
   });
 
   test('reviews can be sorted by rating or helpfulness, and the view is kept in the URL', async ({ page }) => {

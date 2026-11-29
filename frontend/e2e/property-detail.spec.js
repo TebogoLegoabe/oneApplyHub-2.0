@@ -85,6 +85,33 @@ test.describe('Property detail — how far is it?', () => {
     await expect(page.getByText('Sign in to mark reviews as helpful.')).toBeVisible();
   });
 
+  test('a residence shows its review summary and the reviews can be sorted', async ({ page, request }) => {
+    await page.goto(`/properties/${await propertyId(request, 'Braamfontein Gate')}`);
+    const reviews = page.getByRole('region', { name: 'Student reviews' });
+    // Seeded: a 5-star and a 4-star review, both recommending the residence.
+    const summary = reviews.getByRole('region', { name: 'Overall rating' });
+    await expect(summary).toContainText('From 2 student reviews');
+    await expect(summary).toContainText('100% would recommend');
+    await expect(reviews.getByText('Showing 1–2 of 2')).toBeVisible();
+
+    const cards = reviews.getByTestId('review-card');
+    await expect(cards).toHaveCount(2);
+    await reviews.getByLabel('Sort reviews').selectOption('highest');
+    await expect(cards.first()).toContainText('Five minutes to class');
+    await reviews.getByLabel('Sort reviews').selectOption('lowest');
+    await expect(cards.first()).toContainText('Good value for Braamfontein');
+    await reviews.getByLabel('Sort reviews').selectOption('helpful');
+    await expect(cards.first()).toContainText('Good value for Braamfontein');
+  });
+
+  test('the residence says when it is not NSFAS accredited', async ({ page, request }) => {
+    const { properties } = await (await request.get(`${API}/properties`, { params: { per_page: 50 } })).json();
+    const notAccredited = properties.find((property) => !property.nsfas_accredited);
+    await page.goto(`/properties/${notAccredited.id}`);
+    await expect(page.getByTestId('nsfas-badge')).toHaveText('Not NSFAS accredited');
+    await expect(page.getByRole('complementary', { name: 'Pricing and contact' })).toContainText('Not NSFAS accredited');
+  });
+
   test('contact details can be copied', async ({ page, request, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto(`/properties/${await propertyId(request, 'Braamfontein Gate')}`);
