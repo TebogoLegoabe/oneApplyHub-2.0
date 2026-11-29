@@ -88,15 +88,13 @@ test.describe('Find accommodation — list and filters', () => {
     for (const card of await cards.all()) await expect(card.getByTestId('nsfas-badge')).toHaveText('NSFAS accredited');
   });
 
-  test('every residence says whether it is NSFAS accredited', async ({ page }) => {
+  test('only residences confirmed as NSFAS accredited carry a badge', async ({ page }) => {
     await page.goto('/properties');
     const cards = page.getByTestId('property-card');
     await expect(cards).toHaveCount(12);
-    // Each card shows the status either way, not only when a residence is accredited.
-    await expect(cards.getByTestId('nsfas-badge')).toHaveCount(12);
-    const labels = await cards.getByTestId('nsfas-badge').allInnerTexts();
-    expect(labels.every((label) => ['NSFAS accredited', 'Not NSFAS accredited'].includes(label))).toBe(true);
-    expect(labels).toContain('Not NSFAS accredited');
+    // An unticked flag usually means "not confirmed yet", so no card claims a residence isn't accredited.
+    await expect(page.getByText(/not (nsfas )?accredited/i)).toHaveCount(0);
+    for (const badge of await cards.getByTestId('nsfas-badge').all()) await expect(badge).toHaveText('NSFAS accredited');
   });
 
   test('empty results offer to clear filters', async ({ page }) => {

@@ -76,6 +76,7 @@ jest.mock('./services/api', () => {
     adminAPI: {
       getStats: () => ok({ total_users: 10, verified_users: 8, total_properties: 3, approved_properties: 2, pending_reviews: 1, total_applications: 4, pending_applications: 2, pending_properties: 1 }),
       getProperties: () => ok({ properties: [property] }),
+      updateProperty: (id, data) => ok({ property: { ...property, ...data } }),
       getReviews: () => ok({ reviews: [review] }),
       getUsers: () => ok({ users: [{ id: 2, name: 'Sam', email: 's@example.com', verified: true, is_admin: false, is_super_admin: false }] }),
       getAccommodationApplications: () => ok({ applications: [] }),
@@ -284,5 +285,16 @@ describe('admin merged features', () => {
     fireEvent.click(photosButton);
     expect(await screen.findByText('Photos · Braam Heights')).toBeInTheDocument();
     expect(screen.getByText('No photos yet')).toBeInTheDocument();
+  });
+
+  test('the NSFAS switch on the properties tab saves the change', async () => {
+    mount(<PAGES.AdminDashboard />, '/admin');
+    await screen.findByText('Your access scope');
+    fireEvent.click(screen.getByRole('button', { name: /^Properties/ }));
+    const toggle = await screen.findByRole('switch', { name: 'NSFAS accredited: Braam Heights' });
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(toggle);
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'));
+    expect(await screen.findByText('NSFAS accreditation removed from Braam Heights.')).toBeInTheDocument();
   });
 });

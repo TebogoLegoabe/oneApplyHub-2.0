@@ -9,7 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import Logo from '../components/brand/Logo';
 import { LocationPicker, MapFrame } from '../components/map';
-import { Badge, Button, Chip, ConfirmDialog, EmptyState, Input, Modal, Pagination, Select, Spinner, StatusBadge, Textarea, useToast } from '../components/ui';
+import { Badge, Button, Chip, ConfirmDialog, EmptyState, Input, Modal, Pagination, Select, Spinner, StatusBadge, Switch, Textarea, useToast } from '../components/ui';
 import { useDebouncedSearch } from '../hooks/useQueryFilters';
 import { REVIEW_CATEGORIES } from '../constants/reviews';
 import { cn } from '../utils/cn';
@@ -400,10 +400,11 @@ const PropertiesTab = ({ onChanged }) => {
   const [imagesFor, setImagesFor] = useState(null);
   const [locationFor, setLocationFor] = useState(null);
   const [page, setPage] = useState(1);
-  const [meta, setMeta] = useState({ pages: 1, total: 0, unmapped: 0, approximate: 0 });
+  const [meta, setMeta] = useState({ pages: 1, total: 0, unmapped: 0, approximate: 0, accredited: 0 });
   const [search, setSearch] = useState('');
   const [missingOnly, setMissingOnly] = useState(false);
   const [approxOnly, setApproxOnly] = useState(false);
+  const [nsfasSaving, setNsfasSaving] = useState(null);
   const [searchDraft, changeSearch] = useDebouncedSearch(search, (value) => { setSearch(value); setPage(1); });
 
   const load = useCallback(async () => {
@@ -415,7 +416,7 @@ const PropertiesTab = ({ onChanged }) => {
       if (approxOnly) params.approximate_pin = 1;
       const response = await adminAPI.getProperties(params);
       setItems(response.data.properties || []);
-      setMeta({ pages: response.data.pages || 1, total: response.data.total ?? 0, unmapped: response.data.unmapped ?? 0, approximate: response.data.approximate ?? 0 });
+      setMeta({ pages: response.data.pages || 1, total: response.data.total ?? 0, unmapped: response.data.unmapped ?? 0, approximate: response.data.approximate ?? 0, accredited: response.data.accredited ?? 0 });
       setLoaded(true);
     } catch {
       toast.error('Failed to load properties.');
@@ -433,6 +434,23 @@ const PropertiesTab = ({ onChanged }) => {
       onChanged?.();
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to update property.');
+    }
+  };
+
+  // Ticked only once accreditation is confirmed; students see a badge for ticked residences only.
+  const toggleNsfas = async (property) => {
+    const accredited = !property.nsfas_accredited;
+    setNsfasSaving(property.id);
+    try {
+      const response = await adminAPI.updateProperty(property.id, { nsfas_accredited: accredited });
+      const saved = response.data.property?.nsfas_accredited ?? accredited;
+      setItems((previous) => previous.map((item) => (item.id === property.id ? { ...item, nsfas_accredited: saved } : item)));
+      setMeta((current) => ({ ...current, accredited: Math.max(0, current.accredited + (saved ? 1 : -1)) }));
+      toast.success(saved ? `${property.name} marked as NSFAS accredited.` : `NSFAS accreditation removed from ${property.name}.`);
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to update NSFAS accreditation.');
+    } finally {
+      setNsfasSaving(null);
     }
   };
 
@@ -460,6 +478,7 @@ const PropertiesTab = ({ onChanged }) => {
               <Badge tone="brand">{meta.total} {search || missingOnly || approxOnly ? 'found' : 'total'}</Badge>
               {meta.unmapped > 0 && <Badge tone="warning" icon={MapPinOff}>{meta.unmapped} without a map pin</Badge>}
               {meta.approximate > 0 && <Badge tone="neutral" icon={MapPin}>{meta.approximate} approximate pins</Badge>}
+              <Badge tone="success">{meta.accredited} NSFAS accredited</Badge>
             </div>
           )}
         />
@@ -473,7 +492,7 @@ const PropertiesTab = ({ onChanged }) => {
         {!items.length ? (
           <EmptyState icon={Building2} title="No properties found" description={search || missingOnly || approxOnly ? 'Try another search or clear the filter.' : 'Properties you manage will appear here.'} />
         ) : (
-          <Table columns={[{ label: 'Property' }, { label: 'University' }, { label: 'Price' }, { label: 'Map pin' }, { label: 'Status' }, { label: 'Actions', align: 'right' }]}>
+          <Table columns={[{ label: 'Property' }, { label: 'Map pin' }, { label: 'NSFAS' }, { label: 'Status' }, { label: 'Actions', align: 'right' }]}>
             {items.map((property) => (
               <tr key={property.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40">
                 <td className="px-5 py-3">
@@ -485,29 +504,41 @@ const PropertiesTab = ({ onChanged }) => {
                         <div className="flex h-full w-full items-center justify-center text-slate-300 dark:text-slate-600"><ImageIcon className="h-4 w-4" aria-hidden="true" /></div>
                       )}
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 max-w-[10rem] 2xl:max-w-[16rem]">
                       <p className="font-semibold text-slate-950 dark:text-white">{property.name}</p>
-                      <p className="truncate text-xs text-slate-400">{property.address}</p>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400" title={property.address}>{property.address}</p>
+                      <p className="mt-0.5 whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
+                        <span className="font-semibold text-slate-700 dark:text-slate-200">{property.university?.toUpperCase()}</span> · R{property.price_min?.toLocaleString()} – R{property.price_max?.toLocaleString()}
+                      </p>
                     </div>
                   </div>
                 </td>
-                <td className="px-5 py-3"><Badge>{property.university?.toUpperCase()}</Badge></td>
-                <td className="whitespace-nowrap px-5 py-3 text-slate-600 dark:text-slate-300">R{property.price_min?.toLocaleString()} – R{property.price_max?.toLocaleString()}</td>
                 <td className="px-5 py-3">
                   {property.latitude != null
                     ? <Badge tone={property.geo_precision === 'street' ? 'warning' : 'success'} icon={MapPin}>{PRECISION_LABELS[property.geo_precision] || 'Pinned'}</Badge>
                     : <Badge tone="danger" icon={MapPinOff}>No pin</Badge>}
                 </td>
+                <td className="px-5 py-3">
+                  <Switch
+                    checked={Boolean(property.nsfas_accredited)}
+                    onChange={() => toggleNsfas(property)}
+                    disabled={nsfasSaving === property.id}
+                    label={`NSFAS accredited: ${property.name}`}
+                    className={cn('whitespace-nowrap', property.nsfas_accredited ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-400')}
+                  >
+                    {property.nsfas_accredited ? 'Accredited' : 'Not marked'}
+                  </Switch>
+                </td>
                 <td className="px-5 py-3"><Badge tone={property.approved ? 'success' : 'warning'}>{property.approved ? 'Approved' : 'Pending'}</Badge></td>
                 <td className="px-5 py-3 text-right">
                   <div className="flex items-center justify-end gap-1">
-                    <Button onClick={() => setLocationFor(property)} variant="ghost" size="sm" aria-label={`Set map location for ${property.name}`}>
-                      <MapPin className="h-3.5 w-3.5" aria-hidden="true" />Location
+                    <Button onClick={() => setLocationFor(property)} variant="ghost" size="sm" aria-label={`Set map location for ${property.name}`} title="Map location">
+                      <MapPin className="h-3.5 w-3.5" aria-hidden="true" /><span className="hidden 2xl:inline">Location</span>
                     </Button>
-                    <Button onClick={() => setImagesFor(property)} variant="ghost" size="sm">
-                      <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />Photos{property.images?.length ? ` (${property.images.length})` : ''}
+                    <Button onClick={() => setImagesFor(property)} variant="ghost" size="sm" aria-label={`Photos for ${property.name}${property.images?.length ? ` (${property.images.length})` : ''}`} title="Photos">
+                      <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" /><span className="hidden 2xl:inline">Photos{property.images?.length ? ` (${property.images.length})` : ''}</span>
                     </Button>
-                    <Button to={`/admin/properties/${property.id}/rooms`} variant="ghost" size="sm"><DoorOpen className="h-3.5 w-3.5" aria-hidden="true" />Rooms</Button>
+                    <Button to={`/admin/properties/${property.id}/rooms`} variant="ghost" size="sm" aria-label={`Rooms for ${property.name}`} title="Rooms"><DoorOpen className="h-3.5 w-3.5" aria-hidden="true" /><span className="hidden 2xl:inline">Rooms</span></Button>
                     <Button onClick={() => toggleApproval(property)} variant={property.approved ? 'ghost' : 'soft'} size="sm">{property.approved ? 'Unapprove' : 'Approve'}</Button>
                   </div>
                 </td>

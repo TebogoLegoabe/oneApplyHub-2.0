@@ -51,18 +51,18 @@ const STAT_CONFIGS = [
 
 const STEPS = [
   { icon: ScanSearch, title: 'Search', text: 'Pick your campus or college and see every residence sorted by walking time.' },
-  { icon: ListChecks, title: 'Compare', text: 'Read student reviews, check NSFAS status and shortlist your favourites.' },
+  { icon: ListChecks, title: 'Compare', text: 'Read student reviews, spot NSFAS-accredited residences and shortlist your favourites.' },
   { icon: Send, title: 'Apply', text: 'Submit one application for up to three residences and track each decision.' },
 ];
 
 const FEATURES = [
   { icon: Footprints, title: 'Know the walk before you sign', text: 'Every listing shows walking, cycling and driving times to all Wits and UJ campuses and the Braamfontein colleges.' },
   { icon: MessageSquare, title: 'Honest student reviews', text: 'Safety, value, location, cleanliness and management — rated by people who lived there.' },
-  { icon: Wallet, title: 'NSFAS status on every listing', text: 'Each residence shows whether it is NSFAS accredited, and one tap shows only the ones that are.' },
+  { icon: Wallet, title: 'NSFAS-friendly', text: 'NSFAS-accredited residences are marked, and one tap shows only those.' },
   { icon: FileText, title: 'One application, three residences', text: 'Enter your details once and track every decision from your dashboard.' },
 ];
 
-const TRUST_POINTS = ['Wits, UJ & college focused', 'Walking times to campus', 'NSFAS status on every listing', 'Reviews checked before they go live'];
+const TRUST_POINTS = ['Wits, UJ & college focused', 'Walking times to campus', 'NSFAS-accredited residences marked', 'Reviews checked before they go live'];
 const POPULAR = ['wits-main', 'uj-apk', 'uj-dfc', 'rosebank-college'];
 
 const campusLink = (campus) => (campus.university
@@ -172,7 +172,7 @@ const Hero = () => (
           Find a res that&apos;s <span className="text-brand-600 dark:text-brand-400">close to campus</span>.
         </h1>
         <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-300">
-          Compare residences near Wits, UJ and Braamfontein colleges, see the walking time to your campus and whether each one is NSFAS accredited, read honest reviews, and apply to three places in one go.
+          Compare residences near Wits, UJ and Braamfontein colleges, see the walking time to your campus, spot NSFAS-accredited residences, read honest reviews, and apply to three places in one go.
         </p>
 
         <HeroSearch />
