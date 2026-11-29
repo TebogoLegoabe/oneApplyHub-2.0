@@ -151,3 +151,9 @@ def test_your_reviews_include_pending_ones_with_their_status(client, seeded_revi
     assert statuses[0] == (1, False)                   # newest first, still awaiting moderation
     assert sorted(statuses[1:]) == [(2, True), (5, True)]
     assert all('recommend' in item for item in body['recent_reviews'])
+
+
+def test_admin_review_list_counts_pending_reviews_across_pages(client, seeded_reviews, admin_headers):
+    body = client.get('/api/admin/reviews?per_page=2&page=1', headers=admin_headers).json
+    assert (body['total'], body['pages'], len(body['reviews'])) == (5, 3, 2)
+    assert body['pending'] == 1

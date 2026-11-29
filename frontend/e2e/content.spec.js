@@ -1,4 +1,4 @@
-const { test, expect } = require('./fixtures');
+const { test, expect, API } = require('./fixtures');
 
 test.describe('Reviews, bursaries and internships', () => {
   test('reviews page lists approved reviews with filters', async ({ page }) => {
@@ -62,12 +62,20 @@ test.describe('Reviews, bursaries and internships', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Braamfontein Gate' })).toBeVisible();
   });
 
-  test('bursary hub filters by field and switches to internships', async ({ page }) => {
+  test('bursary hub searches, filters by field and switches to internships', async ({ page }) => {
     await page.goto('/bursaries');
     await expect(page.getByRole('heading', { level: 1, name: 'Student opportunities' })).toBeVisible();
     // Photo header, credited as its licence requires.
     await expect(page.getByRole('main').getByRole('link', { name: 'Christophe Hendrickx' })).toBeVisible();
-    await expect(page.getByText('NSFAS Bursary', { exact: true })).toBeVisible();
+
+    // Search finds a listing whatever its deadline, and is kept in the URL.
+    const search = page.getByLabel('Search opportunities or providers');
+    await search.fill('NSFAS');
+    await expect(page).toHaveURL(/q=NSFAS/);
+    await expect(page.getByTestId('opportunity-item')).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 3, name: 'NSFAS Bursary' })).toBeVisible();
+    await search.fill('');
+    await expect(page).not.toHaveURL(/q=/);
 
     const fields = page.getByRole('region', { name: 'Filter by field of study' });
     await fields.getByRole('button', { name: 'Engineering' }).click();
@@ -76,15 +84,57 @@ test.describe('Reviews, bursaries and internships', () => {
 
     await page.getByRole('tab', { name: /Internships/ }).click();
     await expect(page.getByRole('heading', { level: 2, name: /^Internships/ })).toBeVisible();
-    await expect(page.getByText('Software Engineering Internship')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 3, name: 'Youth Employment Service (YES) work experience' })).toBeVisible();
   });
 
-  test('internships page filters by type and search', async ({ page }) => {
+  test('the hub pages through listings, keeps the page in the URL and lists closed ones last', async ({ page, request }) => {
+    const { bursaries } = await (await request.get(`${API}/bursaries`)).json();
+    const pages = Math.ceil(bursaries.length / 10);
+    expect(pages).toBeGreaterThan(1);
+
+    await page.goto('/bursaries');
+    const items = page.getByTestId('opportunity-item');
+    await expect(items).toHaveCount(10);
+    // Open and undated listings come before the ones that have closed.
+    await expect(items.first()).not.toContainText('Closed');
+
+    const pager = page.getByRole('navigation', { name: 'Opportunities pages' });
+    await pager.getByRole('button', { name: 'Next' }).click();
+    await expect(page).toHaveURL(/page=2/);
+    await expect(pager.getByText(`Page 2 of ${pages}`, { exact: true })).toBeAttached();
+    await expect(pager.getByRole('button', { name: 'Page 2', exact: true })).toHaveAttribute('aria-current', 'page');
+    await page.reload();
+    await expect(pager.getByRole('button', { name: 'Page 2', exact: true })).toHaveAttribute('aria-current', 'page');
+
+    await pager.getByRole('button', { name: `Page ${pages}`, exact: true }).click();
+    await expect(items).toHaveCount(bursaries.length - (pages - 1) * 10);
+    await expect(items.last()).toContainText('Closed');
+
+    // Changing the sort or a filter starts again from the first page.
+    await page.getByLabel('Sort opportunities').selectOption('title');
+    await expect(page).not.toHaveURL(/page=/);
+    await expect(pager.getByRole('button', { name: 'Page 1', exact: true })).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('internships page filters by type and search, and keeps them in the URL', async ({ page, request }) => {
+    const { total } = await (await request.get(`${API}/opportunities?per_page=1`)).json();
     await page.goto('/opportunities');
     await expect(page.getByRole('heading', { level: 1, name: 'Internships & graduate programmes' })).toBeVisible();
+    await expect(page.getByTestId('opportunity-item')).toHaveCount(Math.min(total, 10));
+
     await page.getByRole('button', { name: 'Graduate programmes' }).click();
     await expect(page.getByRole('heading', { level: 2, name: /^Graduate programmes/ })).toBeVisible();
-    await page.getByLabel('Search opportunities or providers').fill('zzzz-no-match');
+    const search = page.getByLabel('Search opportunities or providers');
+    await search.fill('SARS');
+    await expect(page).toHaveURL(/q=SARS/);
+    await expect(page.getByTestId('opportunity-item')).toHaveCount(2);
+
+    await page.reload();
+    await expect(search).toHaveValue('SARS');
+    await expect(page.getByTestId('opportunity-item')).toHaveCount(2);
+    await expect(page.getByRole('heading', { level: 3, name: 'Chartered Accountant Articles Programme' })).toBeVisible();
+
+    await search.fill('zzzz-no-match');
     await expect(page.getByText('No opportunities match your filters')).toBeVisible();
   });
 
