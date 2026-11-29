@@ -29,7 +29,9 @@ def get_opportunities():
             or_(Opportunity.title.ilike(term), Opportunity.provider.ilike(term), Opportunity.description.ilike(term))
         )
 
-    query = query.order_by(Opportunity.deadline.asc())
+    # Soonest deadline first and undated ones last (the same on SQLite and Postgres); the id
+    # tie-breaker keeps the order stable, so no listing repeats or goes missing between pages.
+    query = query.order_by(Opportunity.deadline.is_(None), Opportunity.deadline.asc(), Opportunity.id.asc())
 
     try:
         results = query.paginate(page=page, per_page=per_page, error_out=False)
