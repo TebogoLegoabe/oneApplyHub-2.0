@@ -59,22 +59,13 @@ export const UniversityBadge = ({ university, className }) => (
 );
 
 /**
- * NSFAS accreditation either way, so students never have to guess. The short form fits small
- * photos; screen readers always hear the full "NSFAS accredited" / "Not NSFAS accredited".
+ * Marks a residence confirmed as NSFAS accredited. Show it only when it is: an unticked flag
+ * usually means "not confirmed yet" rather than "not accredited", so there's no negative badge.
+ * The short form fits small photos; screen readers always hear "NSFAS accredited".
  */
-export const NsfasBadge = ({ accredited = true, className, long = false }) => (
-  <span
-    className={cn(
-      'inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold shadow-sm',
-      accredited
-        ? 'bg-emerald-700 text-white'
-        : 'bg-white/95 text-slate-700 ring-1 ring-inset ring-slate-300 dark:bg-slate-900/90 dark:text-slate-200 dark:ring-slate-600',
-      className,
-    )}
-    data-testid="nsfas-badge"
-  >
-    {accredited ? 'NSFAS' : 'Not NSFAS'}
-    {long ? ' accredited' : <span className="sr-only"> accredited</span>}
+export const NsfasBadge = ({ className, long = false }) => (
+  <span className={cn('inline-flex items-center rounded-md bg-emerald-700 px-2 py-0.5 text-[11px] font-bold text-white shadow-sm', className)} data-testid="nsfas-badge">
+    NSFAS{long ? ' accredited' : <span className="sr-only"> accredited</span>}
   </span>
 );
 

@@ -104,12 +104,20 @@ test.describe('Property detail — how far is it?', () => {
     await expect(cards.first()).toContainText('Good value for Braamfontein');
   });
 
-  test('the residence says when it is not NSFAS accredited', async ({ page, request }) => {
+  test('NSFAS accreditation shows only when it is confirmed', async ({ page, request }) => {
     const { properties } = await (await request.get(`${API}/properties`, { params: { per_page: 50 } })).json();
-    const notAccredited = properties.find((property) => !property.nsfas_accredited);
-    await page.goto(`/properties/${notAccredited.id}`);
-    await expect(page.getByTestId('nsfas-badge')).toHaveText('Not NSFAS accredited');
-    await expect(page.getByRole('complementary', { name: 'Pricing and contact' })).toContainText('Not NSFAS accredited');
+
+    const accredited = properties.find((property) => property.nsfas_accredited);
+    await page.goto(`/properties/${accredited.id}`);
+    await expect(page.getByTestId('nsfas-badge')).toHaveText('NSFAS accredited');
+    await expect(page.getByRole('complementary', { name: 'Pricing and contact' })).toContainText('NSFAS accredited');
+
+    // An unticked flag usually means "not confirmed yet", so the page makes no claim either way.
+    const unconfirmed = properties.find((property) => !property.nsfas_accredited);
+    await page.goto(`/properties/${unconfirmed.id}`);
+    await expect(page.getByRole('heading', { level: 1, name: unconfirmed.name })).toBeVisible();
+    await expect(page.getByTestId('nsfas-badge')).toHaveCount(0);
+    await expect(page.getByText(/not (nsfas )?accredited/i)).toHaveCount(0);
   });
 
   test('contact details can be copied', async ({ page, request, context }) => {

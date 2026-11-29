@@ -33,7 +33,7 @@ const MapResultCard = ({ property, origin, active = false, onHover, variant = 'l
     >
       <div className={cn('relative shrink-0 overflow-hidden', carousel ? 'w-24' : 'min-h-[7.5rem] w-32')}>
         <PropertyImage property={property} showLabel={false} iconClassName="h-7 w-7" />
-        <NsfasBadge accredited={Boolean(property.nsfas_accredited)} className="absolute left-1.5 top-1.5 px-1.5 text-[10px]" />
+        {property.nsfas_accredited && <NsfasBadge className="absolute left-1.5 top-1.5 px-1.5 text-[10px]" />}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col p-3">
