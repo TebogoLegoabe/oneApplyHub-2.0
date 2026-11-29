@@ -93,6 +93,14 @@ def _validate_profile_update(data: dict):
     return changes, None
 
 
+BACKUP_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'  # no 0/O or 1/I look-alikes
+
+
+def _new_backup_codes(count=8, length=8):
+    """Single-use recovery codes, shown to the student as ABCD-EFGH."""
+    return [''.join(secrets.choice(BACKUP_CODE_ALPHABET) for _ in range(length)) for _ in range(count)]
+
+
 def _check_backup_code(user: User, code: str) -> bool:
     if not user.mfa_backup_codes:
         return False
@@ -512,50 +520,66 @@ def mfa_verify_login():
 
 @auth_bp.route('/mfa/setup', methods=['POST'])
 @jwt_required()
+@limiter.limit('5 per minute')
 def mfa_setup():
+    """The QR code (a PNG data URL) and the same secret as text, for apps that can't scan."""
     user = db.session.get(User, int(get_jwt_identity()))
     if not user:
         return jsonify({'error': 'User not found'}), 404
+    # Once two-factor sign-in is on, the secret is never handed out again.
+    if user.mfa_enabled:
+        return jsonify({'error': 'Two-factor authentication is already on'}), 400
 
+    # Keep a pending secret, so starting setup again doesn't break an entry the student already scanned.
     if not user.mfa_secret:
         user.mfa_secret = pyotp.random_base32()
-
-    backup_codes = [''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(10)) for _ in range(6)]
-    user.mfa_backup_codes = json.dumps(backup_codes)
-
-    try:
-        db.session.commit()
-    except Exception:
-        logger.exception('DB error during MFA setup for %s', user.email)
-        db.session.rollback()
-        return jsonify({'error': 'Failed to setup MFA'}), 500
+        try:
+            db.session.commit()
+        except Exception:
+            logger.exception('DB error during MFA setup for user %s', user.id)
+            db.session.rollback()
+            return jsonify({'error': 'Failed to set up two-factor authentication'}), 500
 
     uri = pyotp.TOTP(user.mfa_secret).provisioning_uri(name=user.email, issuer_name='oneApplyHub')
-    img = qrcode.make(uri)
     buf = io.BytesIO()
-    img.save(buf, format='PNG')
+    qrcode.make(uri).save(buf, format='PNG')
     qr_b64 = base64.b64encode(buf.getvalue()).decode('ascii')
-    return jsonify({'qr_code': f'data:image/png;base64,{qr_b64}', 'backup_codes': backup_codes}), 200
+    return jsonify({'qr_code': f'data:image/png;base64,{qr_b64}', 'secret': user.mfa_secret}), 200
 
 
 @auth_bp.route('/mfa/enable', methods=['POST'])
 @jwt_required()
+@limiter.limit('5 per minute')
 def mfa_enable():
     user = db.session.get(User, int(get_jwt_identity()))
     if not user:
         return jsonify({'error': 'User not found'}), 404
+    if user.mfa_enabled:
+        return jsonify({'error': 'Two-factor authentication is already on'}), 400
+    if not user.mfa_secret:
+        return jsonify({'error': 'Start two-factor setup first'}), 400
 
-    code = (request.get_json(silent=True) or {}).get('code', '').strip()
-    if not user.mfa_secret or not pyotp.TOTP(user.mfa_secret).verify(code, valid_window=1):
+    code = str((request.get_json(silent=True) or {}).get('code') or '').strip()
+    if not pyotp.TOTP(user.mfa_secret).verify(code, valid_window=1):
         return jsonify({'error': 'Invalid MFA code'}), 400
 
+    # Backup codes are made when two-factor sign-in turns on, and shown only in this response.
+    backup_codes = _new_backup_codes()
     user.mfa_enabled = True
-    db.session.commit()
-    return jsonify({'message': 'MFA enabled', 'user': user.to_dict()}), 200
+    user.mfa_backup_codes = json.dumps(backup_codes)
+    try:
+        db.session.commit()
+    except Exception:
+        logger.exception('DB error enabling MFA for user %s', user.id)
+        db.session.rollback()
+        return jsonify({'error': 'Failed to turn on two-factor authentication'}), 500
+
+    return jsonify({'message': 'MFA enabled', 'user': user.to_dict(), 'backup_codes': backup_codes}), 200
 
 
 @auth_bp.route('/mfa/disable', methods=['POST'])
 @jwt_required()
+@limiter.limit('5 per minute')
 def mfa_disable():
     user = db.session.get(User, int(get_jwt_identity()))
     if not user:
