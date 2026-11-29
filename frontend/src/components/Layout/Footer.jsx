@@ -42,7 +42,7 @@ const Footer = () => (
             <span className="sr-only"> home</span>
           </Link>
           <p className="mt-5 max-w-sm text-sm leading-6 text-slate-300">
-            Verified student accommodation in and around Braamfontein, honest reviews, walking times to campus and funding opportunities — in one place.
+            Student accommodation in and around Braamfontein, NSFAS status, honest reviews, walking times to campus and funding opportunities — in one place.
           </p>
           <div className="mt-5 flex items-center gap-2">
             {SOCIAL_LINKS.map(({ href, label, icon: Icon }) => (

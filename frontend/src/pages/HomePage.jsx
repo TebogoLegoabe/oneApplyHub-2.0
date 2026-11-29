@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight, Award, Briefcase, Building2, Car, CheckCircle2, FileText, Footprints, GraduationCap, ListChecks, MapPin,
-  MessageSquare, ScanSearch, Search, Send, ShieldCheck, Star, Users, Wallet,
+  MessageSquare, ScanSearch, Search, Send, Star, Users, Wallet,
 } from 'lucide-react';
 import { propertiesAPI, statsAPI } from '../services/api';
 import { CAMPUS_BY_ID, CAMPUS_GROUPS, COLLEGE_CAMPUSES, UNIVERSITY_CAMPUSES } from '../constants/campuses';
@@ -10,7 +10,7 @@ import { PHOTOS } from '../constants/photos';
 import PropertyCard, { PropertyCardSkeleton } from '../components/property/PropertyCard';
 import { Button, Input, PhotoCredit, Select, Skeleton } from '../components/ui';
 import { cn } from '../utils/cn';
-import { estimateTravel, formatDistance, formatMinutes, haversineKm, hasCoords } from '../utils/geo';
+import { estimateTravel, haversineKm, hasCoords } from '../utils/geo';
 
 /**
  * Fades a section in the first time it scrolls into view. Content is visible by
@@ -43,44 +43,46 @@ const useReveal = () => {
 };
 
 const STAT_CONFIGS = [
-  { icon: Building2, key: 'properties', label: 'Verified properties', format: (value) => `${value}+` },
+  { icon: Building2, key: 'properties', label: 'Residences listed', format: (value) => `${value}+` },
   { icon: Users, key: 'students', label: 'Registered students', format: (value) => `${value}+` },
-  { icon: MessageSquare, key: 'reviews', label: 'Verified reviews', format: (value) => `${value}` },
+  { icon: MessageSquare, key: 'reviews', label: 'Student reviews', format: (value) => `${value}` },
   { icon: Star, key: 'avg_rating', label: 'Average rating', format: (value) => `${value} / 5` },
 ];
 
 const STEPS = [
   { icon: ScanSearch, title: 'Search', text: 'Pick your campus or college and see every residence sorted by walking time.' },
-  { icon: ListChecks, title: 'Compare', text: 'Read verified reviews, check NSFAS status and shortlist your favourites.' },
+  { icon: ListChecks, title: 'Compare', text: 'Read student reviews, check NSFAS status and shortlist your favourites.' },
   { icon: Send, title: 'Apply', text: 'Submit one application for up to three residences and track each decision.' },
 ];
 
 const FEATURES = [
   { icon: Footprints, title: 'Know the walk before you sign', text: 'Every listing shows walking, cycling and driving times to all Wits and UJ campuses and the Braamfontein colleges.' },
-  { icon: ShieldCheck, title: 'Verified listings', text: 'Our team checks every property before students can apply.' },
   { icon: MessageSquare, title: 'Honest student reviews', text: 'Safety, value, location, cleanliness and management — rated by people who lived there.' },
-  { icon: Wallet, title: 'NSFAS-friendly', text: 'Filter to NSFAS-accredited residences in one tap.' },
+  { icon: Wallet, title: 'NSFAS status on every listing', text: 'Each residence shows whether it is NSFAS accredited, and one tap shows only the ones that are.' },
   { icon: FileText, title: 'One application, three residences', text: 'Enter your details once and track every decision from your dashboard.' },
 ];
 
-const TRUST_POINTS = ['Wits, UJ & college focused', 'Walking times to campus', 'NSFAS filters', 'Admin-verified reviews'];
+const TRUST_POINTS = ['Wits, UJ & college focused', 'Walking times to campus', 'NSFAS status on every listing', 'Reviews checked before they go live'];
 const POPULAR = ['wits-main', 'uj-apk', 'uj-dfc', 'rosebank-college'];
 
 const campusLink = (campus) => (campus.university
   ? `/properties?near=${campus.id}&university=${campus.university}&sort=distance`
   : `/properties?near=${campus.id}&sort=distance`);
 
-/** Residences serving a campus (its university's, or all of them for a college), nearest first. */
+/**
+ * How many residences serve a campus (its university's, or all of them for a college) within
+ * 2 km and within a 15-minute walk. Counts, not a "closest" pick: most pins sit on the street
+ * rather than the building, so the order of nearby residences isn't reliable enough to name one.
+ */
+const WALKABLE_MINUTES = 15;
 const campusInsight = (campus, points) => {
-  const ranked = points
+  const distances = points
     .filter((point) => !campus.university || point.university === campus.university || point.university === 'both')
-    .map((point) => ({ point, km: haversineKm(point, campus) }))
-    .sort((a, b) => a.km - b.km);
-  const closest = ranked[0];
+    .map((point) => haversineKm(point, campus));
   return {
     campus,
-    within2km: ranked.filter((item) => item.km <= 2).length,
-    closest: closest ? { property: closest.point, ...estimateTravel(closest.km) } : null,
+    within2km: distances.filter((km) => km <= 2).length,
+    walkable: distances.filter((km) => estimateTravel(km).walkMin <= WALKABLE_MINUTES).length,
   };
 };
 
@@ -145,8 +147,7 @@ const HeroSearch = () => {
   );
 };
 
-const HeroPhotos = ({ points }) => {
-  const wits = useMemo(() => (points.length ? campusInsight(CAMPUS_BY_ID['wits-main'], points) : null), [points]);
+const HeroPhotos = () => {
   const photos = [PHOTOS.mandelaBridge, PHOTOS.witsGreatHall, PHOTOS.ujKingsway];
   return (
     <figure className="relative">
@@ -155,24 +156,14 @@ const HeroPhotos = ({ points }) => {
         <img src={photos[1].src} alt={photos[1].alt} className="col-span-2 h-full w-full rounded-2xl object-cover" />
         <img src={photos[2].src} alt={photos[2].alt} className="col-span-2 h-full w-full rounded-2xl object-cover" />
       </div>
-      {wits?.closest && (
-        <div className="absolute -bottom-5 left-4 max-w-[17rem] rounded-xl border border-slate-200 bg-white p-3 shadow-float dark:border-slate-700 dark:bg-slate-900">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Closest to Wits Main</p>
-          <p className="mt-0.5 truncate text-sm font-semibold text-slate-900 dark:text-white">{wits.closest.property.name}</p>
-          <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-            <Footprints className="h-3.5 w-3.5" aria-hidden="true" />
-            {formatMinutes(wits.closest.walkMin)} walk · {formatDistance(wits.closest.straightKm)}
-          </p>
-        </div>
-      )}
-      <figcaption className="mt-8 flex flex-wrap justify-end gap-x-3 gap-y-1">
+      <figcaption className="mt-3 flex flex-wrap justify-end gap-x-3 gap-y-1">
         {photos.map((photo) => <PhotoCredit key={photo.src} photo={photo} tone="plain" />)}
       </figcaption>
     </figure>
   );
 };
 
-const Hero = ({ points }) => (
+const Hero = () => (
   <section className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/40">
     <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:px-8">
       <div>
@@ -181,7 +172,7 @@ const Hero = ({ points }) => (
           Find a res that&apos;s <span className="text-brand-600 dark:text-brand-400">close to campus</span>.
         </h1>
         <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-300">
-          Compare verified residences near Wits, UJ and Braamfontein colleges, see the walking time to your campus, read honest reviews, and apply to three places in one go.
+          Compare residences near Wits, UJ and Braamfontein colleges, see the walking time to your campus and whether each one is NSFAS accredited, read honest reviews, and apply to three places in one go.
         </p>
 
         <HeroSearch />
@@ -212,7 +203,7 @@ const Hero = ({ points }) => (
         </ul>
       </div>
 
-      <HeroPhotos points={points} />
+      <HeroPhotos />
     </div>
   </section>
 );
@@ -233,7 +224,7 @@ const CampusExplorer = ({ points, loading }) => {
           id="campus-heading"
           eyebrow="How far is it?"
           title="Pick your campus, see what's walkable"
-          description="Residences within 2 km of each campus and the closest one on foot, based on real map locations."
+          description="How many residences are within a 15-minute walk and within 2 km of each campus, from their map pins."
           action={(
             <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900" role="group" aria-label="Campus type">
               {[{ id: 'universities', label: 'Universities' }, { id: 'colleges', label: 'Colleges' }].map(({ id, label }) => (
@@ -251,7 +242,7 @@ const CampusExplorer = ({ points, loading }) => {
           )}
         />
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {insights.map(({ campus, within2km, closest }) => (
+          {insights.map(({ campus, within2km, walkable }) => (
             <li key={campus.id}>
               <Link
                 to={campusLink(campus)}
@@ -267,15 +258,15 @@ const CampusExplorer = ({ points, loading }) => {
                     <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
                       <span className="font-semibold text-slate-900 dark:text-white">{within2km}</span> residence{within2km === 1 ? '' : 's'} within 2 km
                     </p>
-                    {closest && (closest.walkMin <= 45 ? (
+                    {walkable > 0 ? (
                       <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-300">
-                        <Footprints className="h-3.5 w-3.5" aria-hidden="true" />Closest: {formatMinutes(closest.walkMin)} walk
+                        <Footprints className="h-3.5 w-3.5" aria-hidden="true" />{walkable} within a {WALKABLE_MINUTES}-minute walk
                       </p>
                     ) : (
                       <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-300">
-                        <Car className="h-3.5 w-3.5" aria-hidden="true" />Closest: {formatMinutes(closest.driveMin)} drive
+                        <Car className="h-3.5 w-3.5" aria-hidden="true" />None within a {WALKABLE_MINUTES}-minute walk
                       </p>
-                    ))}
+                    )}
                   </>
                 )}
                 <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-brand-700 dark:text-brand-300">
@@ -292,7 +283,7 @@ const CampusExplorer = ({ points, loading }) => {
 
 const WhyUs = () => {
   const ref = useReveal();
-  const photo = PHOTOS.witsLibraryLawns;
+  const photo = PHOTOS.braamfonteinDeKorte;
   return (
     <section className="py-16" aria-labelledby="why-heading">
       <div ref={ref} className="reveal mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
@@ -350,7 +341,7 @@ const HomePage = () => {
 
   return (
     <div className="bg-white dark:bg-slate-950">
-      <Hero points={mapPoints} />
+      <Hero />
 
       {/* Stats */}
       <section className="border-b border-slate-200 dark:border-slate-800" aria-label="Platform statistics">
@@ -365,7 +356,7 @@ const HomePage = () => {
                   <p className="text-2xl font-bold leading-none text-slate-950 dark:text-white">
                     {stats ? value : <Skeleton className="inline-block h-6 w-14" />}
                   </p>
-                  <p className="mt-1 truncate text-sm text-slate-600 dark:text-slate-400">{label}</p>
+                  <p className="mt-1 text-sm leading-snug text-slate-600 dark:text-slate-400">{label}</p>
                 </div>
               </div>
             );
@@ -382,7 +373,7 @@ const HomePage = () => {
             id="featured-heading"
             eyebrow="Featured"
             title="Top-rated accommodation"
-            description="Verified properties ranked by authentic student reviews."
+            description="Residences ranked by student reviews."
             action={(
               <Link to="/properties?sort=rating" className="group inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-brand-700 transition-colors hover:text-brand-800 dark:text-brand-300 dark:hover:text-brand-200">
                 View all
@@ -399,7 +390,7 @@ const HomePage = () => {
 
           {!loading && featuredProperties.length === 0 && (
             <div className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
-              New listings are being verified. Check back soon.
+              New listings are added regularly. Check back soon.
             </div>
           )}
         </div>

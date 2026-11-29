@@ -1,5 +1,7 @@
+import { useId } from 'react';
 import { Star } from 'lucide-react';
 import { REVIEW_CATEGORIES } from '../../constants/reviews';
+import { cn } from '../../utils/cn';
 import { Skeleton } from '../ui';
 import { ScoreBadge } from './ReviewCard';
 
@@ -9,31 +11,46 @@ const Bar = ({ percent }) => (
   </span>
 );
 
+const FRAME = 'rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900 sm:p-6';
+
 /**
  * Overall picture of the reviews in view: the average score and its word, how many
  * students would recommend their residence, the spread of star ratings, and the
  * average for each category.
+ *
+ * `plain` drops the card frame and uses two columns, for narrower spots such as inside a
+ * residence's reviews; `headingLevel` keeps the page's heading outline right there.
  */
-const ReviewsSummary = ({ summary, loading }) => {
+const ReviewsSummary = ({ summary, loading, plain = false, headingLevel = 'h2', className }) => {
+  const headingId = useId();
   if (loading && !summary) {
     return (
-      <div className="grid gap-6 rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900 sm:p-6 lg:grid-cols-3" aria-hidden="true">
-        {Array.from({ length: 3 }).map((_, index) => <Skeleton key={index} className="h-32 rounded-lg" />)}
+      <div className={cn('grid gap-6', plain ? 'sm:grid-cols-2' : cn(FRAME, 'lg:grid-cols-3'), className)} aria-hidden="true">
+        {Array.from({ length: plain ? 2 : 3 }).map((_, index) => <Skeleton key={index} className="h-32 rounded-lg" />)}
       </div>
     );
   }
   if (!summary?.count) return null;
 
+  const Heading = headingLevel;
+  const SubHeading = `h${Math.min(Number(headingLevel.slice(1)) + 1, 6)}`;
   const { count, average, recommend_pct: recommendPct, distribution = {}, categories = {} } = summary;
   const scored = REVIEW_CATEGORIES.filter(({ key }) => categories[key] != null);
 
   return (
-    <section className="grid gap-6 rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900 sm:p-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-8" aria-labelledby="reviews-summary-heading">
+    <section
+      className={cn(
+        'grid gap-6',
+        plain ? 'sm:grid-cols-2 sm:gap-x-8' : cn(FRAME, 'lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-8'),
+        className,
+      )}
+      aria-labelledby={headingId}
+    >
       <div>
-        <h2 id="reviews-summary-heading" className="text-sm font-semibold text-slate-500 dark:text-slate-400">Overall rating</h2>
+        <Heading id={headingId} className="text-sm font-semibold text-slate-500 dark:text-slate-400">Overall rating</Heading>
         <ScoreBadge score={average} size="lg" className="mt-3" />
         <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
-          From <span className="font-semibold text-slate-900 dark:text-white">{count}</span> verified review{count === 1 ? '' : 's'}
+          From <span className="font-semibold text-slate-900 dark:text-white">{count}</span> student review{count === 1 ? '' : 's'}
         </p>
         {recommendPct != null && (
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
@@ -43,7 +60,7 @@ const ReviewsSummary = ({ summary, loading }) => {
       </div>
 
       <div>
-        <h3 className="text-sm font-semibold text-slate-500 dark:text-slate-400">Star ratings</h3>
+        <SubHeading className="text-sm font-semibold text-slate-500 dark:text-slate-400">Star ratings</SubHeading>
         <ul className="mt-3 space-y-2">
           {[5, 4, 3, 2, 1].map((stars) => {
             const total = distribution[String(stars)] || 0;
@@ -61,10 +78,10 @@ const ReviewsSummary = ({ summary, loading }) => {
         </ul>
       </div>
 
-      <div>
-        <h3 className="text-sm font-semibold text-slate-500 dark:text-slate-400">Category scores</h3>
+      <div className={cn(plain && 'sm:col-span-2')}>
+        <SubHeading className="text-sm font-semibold text-slate-500 dark:text-slate-400">Category scores</SubHeading>
         {scored.length ? (
-          <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-1">
+          <dl className={cn('mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2', !plain && 'lg:grid-cols-1')}>
             {scored.map(({ key, label }) => (
               <div key={key} className="flex items-center gap-3 text-sm">
                 <dt className="w-28 shrink-0 truncate text-slate-700 dark:text-slate-200">{label}</dt>

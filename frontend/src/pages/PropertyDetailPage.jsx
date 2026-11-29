@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft, ArrowUpRight, Bike, Building2, Car, CheckCircle2, ChevronRight, Copy, ExternalLink, Footprints,
-  Globe, Info, Loader2, MapPin, MapPinOff, MessageSquare, Navigation, PenLine, Phone, Route, Share2,
+  Globe, Info, Loader2, MapPin, MapPinOff, MessageSquare, Navigation, PenLine, Phone, Route, Share2, XCircle,
 } from 'lucide-react';
 import { propertiesAPI, reviewsAPI } from '../services/api';
 import { fetchWalkingRoute, routingEnabled, ROUTING_ATTRIBUTION } from '../services/routing';
@@ -13,11 +13,13 @@ import { CAMPUSES, COLLEGE_CAMPUSES, UNIVERSITIES, UNIVERSITY_CAMPUSES, campuses
 import { MapFrame, PropertyLocationMap } from '../components/map';
 import { CampusIcon, DistanceBadge, NsfasBadge, PropertyImage, RatingPill, UniversityBadge } from '../components/property/PropertyBits';
 import ReviewCard from '../components/reviews/ReviewCard';
+import ReviewsSummary from '../components/reviews/ReviewsSummary';
+import { REVIEW_SORTS } from '../constants/reviews';
 import { formatCurrency, formatDate } from '../utils/format';
 import {
   distancesToCampuses, estimateTravel, formatDistance, formatMinutes, hasCoords, osmDirectionsUrl, osmViewUrl, toPoint, walkBand,
 } from '../utils/geo';
-import { Button, EmptyState, Skeleton, useToast } from '../components/ui';
+import { Button, EmptyState, Pagination, Select, Skeleton, useToast } from '../components/ui';
 import { cn } from '../utils/cn';
 
 const CARD = 'rounded-xl border border-slate-200 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900';
@@ -270,6 +272,9 @@ const NearbyResidences = ({ propertyId }) => {
 
 /* ------------------------------------------------------------------ page */
 
+const REVIEWS_PER_PAGE = 5;
+const FIRST_REVIEW_PAGE = { page: 1, sort: 'newest' };
+
 const PropertyDetailPage = () => {
   const { id } = useParams();
   const { isAuthenticated } = useAuth();
@@ -277,10 +282,13 @@ const PropertyDetailPage = () => {
 
   const [property, setProperty] = useState(null);
   const [reviews, setReviews] = useState([]);
+  const [reviewView, setReviewView] = useState(FIRST_REVIEW_PAGE);
+  const [reviewMeta, setReviewMeta] = useState({ total: 0, pages: 1, summary: null });
   const [loading, setLoading] = useState(true);
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const reviewsTop = useRef(null);
 
   const onCounted = useCallback((reviewId, helpfulCount) => {
     setReviews((previous) => previous.map((review) => (review.id === reviewId ? { ...review, helpful_count: helpfulCount } : review)));
@@ -294,27 +302,35 @@ const PropertyDetailPage = () => {
       setLoading(true);
       setNotFound(false);
       setActiveImageIndex(0);
+      setReviewView((current) => (current === FIRST_REVIEW_PAGE ? current : FIRST_REVIEW_PAGE));
       try {
         const propertyResponse = await propertiesAPI.getProperty(id);
-        if (cancelled) return;
-        setProperty(propertyResponse.data.property);
-        setLoading(false);
-        setReviewsLoading(true);
-        const reviewsResponse = await reviewsAPI.getReviews(id);
-        if (cancelled) return;
-        setReviews(reviewsResponse.data.reviews || []);
+        if (!cancelled) setProperty(propertyResponse.data.property);
       } catch {
-        if (!cancelled) {
-          setNotFound(true);
-          setLoading(false);
-        }
+        if (!cancelled) setNotFound(true);
       } finally {
-        if (!cancelled) setReviewsLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     load();
     return () => { cancelled = true; };
   }, [id]);
+
+  // Reviews load on their own, a page at a time, so a residence with many reviews stays quick
+  // and a failed review request never hides the residence itself.
+  useEffect(() => {
+    let cancelled = false;
+    setReviewsLoading(true);
+    reviewsAPI.getReviews(id, { page: reviewView.page, per_page: REVIEWS_PER_PAGE, sort: reviewView.sort })
+      .then((response) => {
+        if (cancelled) return;
+        setReviews(response.data.reviews || []);
+        setReviewMeta({ total: response.data.total ?? 0, pages: response.data.total_pages || 1, summary: response.data.summary || null });
+      })
+      .catch(() => { if (!cancelled) setReviews([]); })
+      .finally(() => { if (!cancelled) setReviewsLoading(false); });
+    return () => { cancelled = true; };
+  }, [id, reviewView]);
 
   const copyText = async (text, successMessage) => {
     try {
@@ -362,6 +378,8 @@ const PropertyDetailPage = () => {
 
   const amenities = parseAmenities(property.amenities);
   const reviewCount = property.review_count || 0;
+  // The reviews request counts published reviews live; fall back to the listing's count while it loads.
+  const shownReviewCount = reviewsLoading && !reviewMeta.summary ? reviewCount : reviewMeta.total;
   const reviewLink = `/properties/${id}/review`;
   const websiteLabel = property.website?.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
   const images = property.images || [];
@@ -394,7 +412,7 @@ const PropertyDetailPage = () => {
               )}
                             <div className="absolute left-4 top-4 flex flex-wrap gap-2 sm:left-5 sm:top-5">
                 <UniversityBadge university={property.university} />
-                {property.nsfas_accredited && <NsfasBadge long />}
+                <NsfasBadge accredited={Boolean(property.nsfas_accredited)} long />
               </div>
               <span className="absolute right-4 top-4 rounded-md bg-black/60 px-2.5 py-1 text-xs font-semibold capitalize text-white sm:right-5 sm:top-5">{property.property_type}</span>
               {images.length > 1 && (
@@ -508,11 +526,11 @@ const PropertyDetailPage = () => {
           )}
 
           {/* Reviews */}
-          <section className={cn(CARD, 'p-5 sm:p-7')} aria-labelledby="reviews-heading">
-            <div className="mb-5 flex items-center justify-between gap-4">
+          <section ref={reviewsTop} className={cn(CARD, 'scroll-mt-24 p-5 sm:p-7')} aria-labelledby="reviews-heading">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 id="reviews-heading" className="text-xl font-bold tracking-tight text-slate-950 dark:text-white">Student reviews</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">{reviewCount} verified review{reviewCount === 1 ? '' : 's'}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{shownReviewCount} student review{shownReviewCount === 1 ? '' : 's'}</p>
               </div>
               {isAuthenticated ? (
                 <Button to={reviewLink} size="sm"><PenLine className="h-3.5 w-3.5" aria-hidden="true" />Write a review</Button>
@@ -521,7 +539,27 @@ const PropertyDetailPage = () => {
               )}
             </div>
 
-            {reviewsLoading ? (
+            {reviewMeta.summary?.count > 0 && (
+              <ReviewsSummary summary={reviewMeta.summary} plain headingLevel="h3" className="mb-6 border-b border-slate-100 pb-6 dark:border-slate-800" />
+            )}
+
+            {reviewMeta.total > 1 && (
+              <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-slate-500 dark:text-slate-400" aria-live="polite">
+                  Showing {(reviewView.page - 1) * REVIEWS_PER_PAGE + 1}–{Math.min(reviewView.page * REVIEWS_PER_PAGE, reviewMeta.total)} of {reviewMeta.total}
+                </p>
+                <Select
+                  aria-label="Sort reviews"
+                  value={reviewView.sort}
+                  onChange={(event) => setReviewView({ page: 1, sort: event.target.value })}
+                  wrapperClassName="w-full sm:w-48"
+                >
+                  {REVIEW_SORTS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                </Select>
+              </div>
+            )}
+
+            {reviewsLoading && !reviews.length ? (
               <div className="space-y-6" aria-busy="true">
                 {Array.from({ length: 3 }).map((_, index) => (
                   <div key={index} className="space-y-3">
@@ -531,13 +569,22 @@ const PropertyDetailPage = () => {
                 ))}
               </div>
             ) : reviews.length > 0 ? (
-              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-                {reviews.map((review) => (
-                  <li key={review.id} className="py-6 first:pt-0 last:pb-0">
-                    <ReviewCard review={review} variant="plain" onHelpful={markHelpful} helpfulMarked={hasMarked(review.id)} helpfulPending={isPending(review.id)} />
-                  </li>
-                ))}
-              </ul>
+              <>
+                <ul className={cn('divide-y divide-slate-100 transition-opacity dark:divide-slate-800', reviewsLoading && 'opacity-60')} aria-busy={reviewsLoading || undefined}>
+                  {reviews.map((review) => (
+                    <li key={review.id} className="py-6 first:pt-0 last:pb-0">
+                      <ReviewCard review={review} variant="plain" onHelpful={markHelpful} helpfulMarked={hasMarked(review.id)} helpfulPending={isPending(review.id)} />
+                    </li>
+                  ))}
+                </ul>
+                <Pagination
+                  page={reviewView.page}
+                  totalPages={reviewMeta.pages}
+                  onChange={(page) => setReviewView((current) => ({ ...current, page }))}
+                  scrollTo={reviewsTop}
+                  label="Review pages"
+                />
+              </>
             ) : (
               <EmptyState
                 compact
@@ -557,9 +604,13 @@ const PropertyDetailPage = () => {
               <div className="border-b border-slate-100 p-5 dark:border-slate-800 sm:p-6">
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Monthly rent</p>
                 <p className="mt-1 text-3xl font-bold tracking-tight text-slate-950 dark:text-white">{priceRange}</p>
-                {property.nsfas_accredited && (
+                {property.nsfas_accredited ? (
                   <p className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30">
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />NSFAS accredited
+                  </p>
+                ) : (
+                  <p className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700">
+                    <XCircle className="h-3.5 w-3.5" aria-hidden="true" />Not NSFAS accredited
                   </p>
                 )}
               </div>

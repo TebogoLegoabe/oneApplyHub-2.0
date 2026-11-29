@@ -160,7 +160,7 @@ const CreateReviewPage = () => {
             <Mail className="h-7 w-7" aria-hidden="true" />
           </span>
           <h1 className="text-xl font-bold text-slate-950 dark:text-white">Verify your email first</h1>
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Only verified students can write reviews. It takes less than a minute.</p>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">You need to be signed in with a confirmed email to write a review. It takes less than a minute.</p>
           <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Button to="/verify-email">Verify email</Button>
             <Button to={propertyPath} variant="secondary">Back to property</Button>
@@ -302,7 +302,7 @@ const CreateReviewPage = () => {
               checked={review.anonymous}
               onChange={(event) => setField('anonymous', event.target.checked)}
               label="Post anonymously"
-              description="Your name is hidden. The review is still verified as coming from a real student."
+              description="Your name is hidden from other students. The review still comes from your signed-in account."
             />
           </div>
 

@@ -10,6 +10,9 @@ import { cn } from '../../utils/cn';
 import Logo from '../brand/Logo';
 import UserAvatar from '../ui/UserAvatar';
 
+// Admins also get a way back to the admin dashboard from the student pages.
+const ADMIN_ITEM = { to: '/admin', icon: Shield, label: 'Admin dashboard', match: (path) => path.startsWith('/admin') };
+
 const NAV_ITEMS = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', match: (path) => path === '/dashboard' },
   { to: '/properties', icon: Building2, label: 'Browse Properties', match: (path) => path.startsWith('/properties') },
@@ -104,7 +107,7 @@ const AppSidebar = ({ isOpen, onClose }) => {
         <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-2 sm:px-4" aria-label="Main">
           <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Navigation</p>
           <div className="space-y-0.5">
-            {NAV_ITEMS.map(({ to, icon: Icon, label, match }) => {
+            {(user?.is_admin ? [...NAV_ITEMS, ADMIN_ITEM] : NAV_ITEMS).map(({ to, icon: Icon, label, match }) => {
               const active = match(location.pathname);
               return (
                 <Link key={to} to={to} onClick={onClose} aria-current={active ? 'page' : undefined} className={navClass(active)}>

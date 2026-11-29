@@ -255,7 +255,7 @@ describe('admin pages render', () => {
     mount(<PAGES.AdminDashboard />, '/admin');
     await screen.findByText('Your access scope');
     fireEvent.click(screen.getByRole('button', { name: /^Reviews/ }));
-    const trash = await screen.findByLabelText('Delete review');
+    const trash = await screen.findByLabelText('Delete review of Braam Heights');
     fireEvent.click(trash);
     expect(await screen.findByText('Delete this review?')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));

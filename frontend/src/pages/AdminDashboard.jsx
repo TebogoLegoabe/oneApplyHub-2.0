@@ -11,6 +11,7 @@ import Logo from '../components/brand/Logo';
 import { LocationPicker, MapFrame } from '../components/map';
 import { Badge, Button, Chip, ConfirmDialog, EmptyState, Input, Modal, Pagination, Select, Spinner, StatusBadge, Textarea, useToast } from '../components/ui';
 import { useDebouncedSearch } from '../hooks/useQueryFilters';
+import { REVIEW_CATEGORIES } from '../constants/reviews';
 import { cn } from '../utils/cn';
 
 // Admin lists load one page at a time; the API caps a page at 100 rows.
@@ -399,9 +400,10 @@ const PropertiesTab = ({ onChanged }) => {
   const [imagesFor, setImagesFor] = useState(null);
   const [locationFor, setLocationFor] = useState(null);
   const [page, setPage] = useState(1);
-  const [meta, setMeta] = useState({ pages: 1, total: 0, unmapped: 0 });
+  const [meta, setMeta] = useState({ pages: 1, total: 0, unmapped: 0, approximate: 0 });
   const [search, setSearch] = useState('');
   const [missingOnly, setMissingOnly] = useState(false);
+  const [approxOnly, setApproxOnly] = useState(false);
   const [searchDraft, changeSearch] = useDebouncedSearch(search, (value) => { setSearch(value); setPage(1); });
 
   const load = useCallback(async () => {
@@ -410,16 +412,17 @@ const PropertiesTab = ({ onChanged }) => {
       const params = { per_page: ADMIN_PAGE_SIZE, page, status: 'all' };
       if (search) params.search = search;
       if (missingOnly) params.missing_pin = 1;
+      if (approxOnly) params.approximate_pin = 1;
       const response = await adminAPI.getProperties(params);
       setItems(response.data.properties || []);
-      setMeta({ pages: response.data.pages || 1, total: response.data.total ?? 0, unmapped: response.data.unmapped ?? 0 });
+      setMeta({ pages: response.data.pages || 1, total: response.data.total ?? 0, unmapped: response.data.unmapped ?? 0, approximate: response.data.approximate ?? 0 });
       setLoaded(true);
     } catch {
       toast.error('Failed to load properties.');
     } finally {
       setLoading(false);
     }
-  }, [toast, page, search, missingOnly]);
+  }, [toast, page, search, missingOnly, approxOnly]);
   useEffect(() => { load(); }, [load]);
 
   const toggleApproval = async (property) => {
@@ -454,18 +457,21 @@ const PropertiesTab = ({ onChanged }) => {
           description="Approve listings, manage photos, and pin each residence on the map so students see walking times to campus."
           action={(
             <div className="flex flex-wrap gap-2">
-              <Badge tone="brand">{meta.total} {search || missingOnly ? 'found' : 'total'}</Badge>
+              <Badge tone="brand">{meta.total} {search || missingOnly || approxOnly ? 'found' : 'total'}</Badge>
               {meta.unmapped > 0 && <Badge tone="warning" icon={MapPinOff}>{meta.unmapped} without a map pin</Badge>}
+              {meta.approximate > 0 && <Badge tone="neutral" icon={MapPin}>{meta.approximate} approximate pins</Badge>}
             </div>
           )}
         />
         <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:flex-row sm:items-center">
           <Input icon={Search} type="search" aria-label="Search properties" placeholder="Search by name or address" value={searchDraft} onChange={(event) => changeSearch(event.target.value)} wrapperClassName="sm:w-80" />
-          <Chip icon={MapPinOff} active={missingOnly} onClick={() => { setMissingOnly((value) => !value); setPage(1); }}>Missing a map pin</Chip>
+          <Chip icon={MapPinOff} active={missingOnly} onClick={() => { setMissingOnly((value) => !value); setApproxOnly(false); setPage(1); }}>Missing a map pin</Chip>
+          {/* Street-level pins make distances (and "nearest" lists) approximate: fix these first. */}
+          <Chip icon={MapPin} active={approxOnly} onClick={() => { setApproxOnly((value) => !value); setMissingOnly(false); setPage(1); }}>Approximate pin</Chip>
           {loading && <Spinner className="h-4 w-4" />}
         </div>
         {!items.length ? (
-          <EmptyState icon={Building2} title="No properties found" description={search || missingOnly ? 'Try another search or clear the filter.' : 'Properties you manage will appear here.'} />
+          <EmptyState icon={Building2} title="No properties found" description={search || missingOnly || approxOnly ? 'Try another search or clear the filter.' : 'Properties you manage will appear here.'} />
         ) : (
           <Table columns={[{ label: 'Property' }, { label: 'University' }, { label: 'Price' }, { label: 'Map pin' }, { label: 'Status' }, { label: 'Actions', align: 'right' }]}>
             {items.map((property) => (
@@ -517,37 +523,117 @@ const PropertiesTab = ({ onChanged }) => {
 
 /* -------------------------------------------------------------------- Reviews */
 
+const REVIEW_STATUS_FILTERS = [
+  { value: 'pending', label: 'Awaiting approval' },
+  { value: 'approved', label: 'Published' },
+  { value: 'all', label: 'All reviews' },
+];
+
+/** One review as a moderator needs it: every score, the whole text, pros and cons, and who wrote it. */
+const ModerationReview = ({ review, onApprove, onDelete }) => {
+  const [expanded, setExpanded] = useState(false);
+  const scores = REVIEW_CATEGORIES.filter(({ field }) => review[field] != null);
+  const longText = (review.review_text || '').length > 320;
+  const authorLine = [review.author, review.author_university && review.author_university.toUpperCase(), review.author_year].filter(Boolean).join(' · ');
+  return (
+    <article className="flex flex-col gap-4 p-5 lg:flex-row lg:items-start lg:justify-between" data-testid="moderation-review">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to={`/properties/${review.property_id}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-slate-950 underline-offset-2 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-300">
+            {review.property_name}<span className="sr-only"> (opens the public page)</span>
+          </Link>
+          <Badge tone={review.approved ? 'success' : 'warning'} size="sm">{review.approved ? 'Published' : 'Awaiting approval'}</Badge>
+          {review.overall_rating != null && <Badge tone="gold" size="sm" icon={Star}>{review.overall_rating}/5</Badge>}
+          {review.recommend != null && (
+            <Badge tone={review.recommend ? 'success' : 'neutral'} size="sm">{review.recommend ? 'Recommends' : 'Does not recommend'}</Badge>
+          )}
+        </div>
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          {authorLine}{review.anonymous ? ' (posted anonymously)' : ''} · {review.author_email} · {fmt(review.created_at)}
+        </p>
+
+        {scores.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Category scores">
+            {scores.map(({ field, label }) => (
+              <li key={field} className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                {label} <span className="tabular-nums">{review[field]}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <p className={cn('mt-3 max-w-3xl whitespace-pre-line text-sm leading-relaxed text-slate-700 dark:text-slate-200', longText && !expanded && 'line-clamp-4')}>
+          {review.review_text}
+        </p>
+        {longText && (
+          <button type="button" onClick={() => setExpanded((value) => !value)} className="mt-1 text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300" aria-expanded={expanded}>
+            {expanded ? 'Show less' : 'Read the whole review'}
+          </button>
+        )}
+        {(review.pros || review.cons) && (
+          <dl className="mt-3 grid max-w-3xl gap-2 text-sm sm:grid-cols-2">
+            {review.pros && (
+              <div className="rounded-lg bg-emerald-50 px-3 py-2 dark:bg-emerald-500/10">
+                <dt className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">What worked well</dt>
+                <dd className="mt-0.5 text-slate-700 dark:text-slate-200">{review.pros}</dd>
+              </div>
+            )}
+            {review.cons && (
+              <div className="rounded-lg bg-amber-50 px-3 py-2 dark:bg-amber-500/10">
+                <dt className="text-xs font-semibold text-amber-900 dark:text-amber-300">What could be better</dt>
+                <dd className="mt-0.5 text-slate-700 dark:text-slate-200">{review.cons}</dd>
+              </div>
+            )}
+          </dl>
+        )}
+      </div>
+
+      <div className="flex shrink-0 items-center gap-2">
+        <Button onClick={() => onApprove(review, !review.approved)} variant={review.approved ? 'secondary' : 'primary'} size="sm">
+          {review.approved ? 'Unpublish' : 'Approve'}
+        </Button>
+        <Button onClick={() => onDelete(review)} variant="ghost" size="icon" className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-300 dark:hover:bg-red-500/10" aria-label={`Delete review of ${review.property_name}`}>
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      </div>
+    </article>
+  );
+};
+
 const ReviewsTab = ({ onChanged }) => {
   const toast = useToast();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const [status, setStatus] = useState('all');
+  const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [pages, setPages] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [pendingCount, setPendingCount] = useState(0);
+  const [meta, setMeta] = useState({ pages: 1, total: 0, pending: 0 });
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [searchDraft, changeSearch] = useDebouncedSearch(search, (value) => { setSearch(value); setPage(1); });
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await adminAPI.getReviews({ per_page: ADMIN_PAGE_SIZE, page, status: 'all' });
+      const params = { per_page: ADMIN_PAGE_SIZE, page, status };
+      if (search) params.search = search;
+      const response = await adminAPI.getReviews(params);
       setItems(response.data.reviews || []);
-      setPages(response.data.pages || 1);
-      setTotal(response.data.total ?? 0);
-      setPendingCount(response.data.pending ?? 0);
+      setMeta({ pages: response.data.pages || 1, total: response.data.total ?? 0, pending: response.data.pending ?? 0 });
+      setLoaded(true);
     } catch {
       toast.error('Failed to load reviews.');
     } finally {
       setLoading(false);
     }
-  }, [toast, page]);
+  }, [toast, page, status, search]);
   useEffect(() => { load(); }, [load]);
 
   const approve = async (review, approved) => {
     try {
       await adminAPI.approveReview(review.id, approved);
-      toast.success(approved ? 'Review published.' : 'Review unpublished.');
+      toast.success(approved ? `Review of ${review.property_name} published.` : `Review of ${review.property_name} unpublished.`);
       load();
       onChanged?.();
     } catch (err) {
@@ -571,8 +657,9 @@ const ReviewsTab = ({ onChanged }) => {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading && !loaded) return <Loading />;
 
+  const filtered = status !== 'all' || Boolean(search);
   return (
     <>
       <ConfirmDialog
@@ -585,41 +672,47 @@ const ReviewsTab = ({ onChanged }) => {
         confirmLabel="Delete review"
       />
       <ShellCard className="overflow-hidden">
-        <CardTitle title="Reviews" description="Moderate student reviews before they appear publicly." action={<div className="flex flex-wrap gap-2"><Badge tone="brand">{total} total</Badge>{pendingCount > 0 ? <Badge tone="warning">{pendingCount} awaiting approval</Badge> : <Badge tone="success">All caught up</Badge>}</div>} />
+        <CardTitle
+          title="Reviews"
+          description="Read each review in full, then publish or remove it. Reviews awaiting approval are listed first."
+          action={(
+            <div className="flex flex-wrap gap-2">
+              <Badge tone="brand">{meta.total} {filtered ? 'found' : 'total'}</Badge>
+              {meta.pending > 0 ? <Badge tone="warning">{meta.pending} awaiting approval</Badge> : <Badge tone="success">All caught up</Badge>}
+            </div>
+          )}
+        />
+        <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 lg:flex-row lg:items-center">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Review status">
+            {REVIEW_STATUS_FILTERS.map(({ value, label }) => (
+              <Chip key={value} active={status === value} onClick={() => { setStatus(value); setPage(1); }}>
+                {label}{value === 'pending' && meta.pending > 0 ? ` (${meta.pending})` : ''}
+              </Chip>
+            ))}
+          </div>
+          <Input icon={Search} type="search" aria-label="Search reviews" placeholder="Residence, student or text" value={searchDraft} onChange={(event) => changeSearch(event.target.value)} wrapperClassName="lg:ml-auto lg:w-80" />
+          {loading && <Spinner className="h-4 w-4" />}
+        </div>
         {!items.length ? (
-          <EmptyState icon={MessageSquare} title="No reviews found" description="Student reviews for your properties will appear here." />
+          <EmptyState
+            icon={MessageSquare}
+            title={status === 'pending' && !search ? 'Nothing waiting for approval' : 'No reviews found'}
+            description={filtered ? 'Try another search or status.' : 'Student reviews for your properties will appear here.'}
+          />
         ) : (
           <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {items.map((review) => (
-              <li key={review.id} className="p-5">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-semibold text-slate-950 dark:text-white">{review.property_name}</p>
-                      <Badge tone={review.approved ? 'success' : 'warning'} size="sm">{review.approved ? 'Published' : 'Pending'}</Badge>
-                      {review.overall_rating != null && <Badge tone="gold" size="sm">{review.overall_rating}/5 ★</Badge>}
-                    </div>
-                    <p className="mt-0.5 text-xs text-slate-400">{review.author_email} · {fmt(review.created_at)}</p>
-                    <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">{review.review_text}</p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <Button onClick={() => approve(review, !review.approved)} variant={review.approved ? 'ghost' : 'soft'} size="sm">{review.approved ? 'Unpublish' : 'Approve'}</Button>
-                    <Button onClick={() => setPendingDelete(review)} variant="ghost" size="icon" className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-300 dark:hover:bg-red-500/10" aria-label="Delete review">
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
+              <li key={review.id}>
+                <ModerationReview review={review} onApprove={approve} onDelete={setPendingDelete} />
               </li>
             ))}
           </ul>
         )}
-        <Pagination page={page} totalPages={pages} onChange={setPage} label="Review pages" className="mb-5 px-5" />
+        <Pagination page={page} totalPages={meta.pages} onChange={setPage} label="Review pages" className="mb-5 px-5" />
       </ShellCard>
     </>
   );
 };
-
-/* ---------------------------------------------------------------------- Users */
 
 const UsersTab = ({ currentUser, onChanged }) => {
   const toast = useToast();

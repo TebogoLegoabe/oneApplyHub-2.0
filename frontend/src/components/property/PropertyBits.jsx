@@ -58,9 +58,23 @@ export const UniversityBadge = ({ university, className }) => (
   </span>
 );
 
-export const NsfasBadge = ({ className, long = false }) => (
-  <span className={cn('inline-flex items-center rounded-md bg-emerald-700 px-2 py-0.5 text-[11px] font-bold text-white shadow-sm', className)}>
-    {long ? 'NSFAS accredited' : 'NSFAS'}
+/**
+ * NSFAS accreditation either way, so students never have to guess. The short form fits small
+ * photos; screen readers always hear the full "NSFAS accredited" / "Not NSFAS accredited".
+ */
+export const NsfasBadge = ({ accredited = true, className, long = false }) => (
+  <span
+    className={cn(
+      'inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold shadow-sm',
+      accredited
+        ? 'bg-emerald-700 text-white'
+        : 'bg-white/95 text-slate-700 ring-1 ring-inset ring-slate-300 dark:bg-slate-900/90 dark:text-slate-200 dark:ring-slate-600',
+      className,
+    )}
+    data-testid="nsfas-badge"
+  >
+    {accredited ? 'NSFAS' : 'Not NSFAS'}
+    {long ? ' accredited' : <span className="sr-only"> accredited</span>}
   </span>
 );
 
@@ -76,6 +90,8 @@ export const DistanceBadge = ({ travel, className, size = 'md', showLabel = true
   const band = walkBand(travel.walkMin);
   const far = band === 'far';
   const Icon = far ? Car : Footprints;
+  // Street-level pins get a "~" (and "about" for screen readers): the building may be a few hundred metres away.
+  const approx = travel.approximate ? '~' : '';
   return (
     <span
       className={cn(
@@ -84,12 +100,17 @@ export const DistanceBadge = ({ travel, className, size = 'md', showLabel = true
         size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs',
         className,
       )}
+      title={travel.approximate ? 'Approximate: the map pin is on the street, not the building' : undefined}
       data-testid="distance-badge"
     >
       <Icon className={size === 'sm' ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 shrink-0'} aria-hidden="true" />
-      <span className="whitespace-nowrap">{far ? `${formatMinutes(travel.driveMin)} drive` : `${formatMinutes(travel.walkMin)} walk`}</span>
+      <span className="whitespace-nowrap">
+        {travel.approximate && <span className="sr-only">About </span>}
+        <span aria-hidden={travel.approximate || undefined}>{approx}</span>
+        {far ? `${formatMinutes(travel.driveMin)} drive` : `${formatMinutes(travel.walkMin)} walk`}
+      </span>
       <span className="truncate font-semibold opacity-80">
-        · {formatDistance(travel.straightKm)}{showLabel && travel.label ? ` to ${travel.label}` : ''}
+        · {approx}{formatDistance(travel.straightKm)}{showLabel && travel.label ? ` to ${travel.label}` : ''}
       </span>
     </span>
   );

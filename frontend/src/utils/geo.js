@@ -86,12 +86,14 @@ export const nearestCampus = (property) => distancesToCampuses(property, campuse
  */
 export const travelFrom = (property, origin) => {
   if (!hasCoords(property)) return null;
+  // A pin on the street (not the building) can be a few hundred metres out.
+  const approximate = property.geo_precision === 'street';
   if (origin) {
     const straightKm = Number.isFinite(property.distance_km) ? property.distance_km : haversineKm(property, origin);
-    return { ...estimateTravel(straightKm), label: origin.short || origin.label };
+    return { ...estimateTravel(straightKm), label: origin.short || origin.label, approximate };
   }
   const nearest = nearestCampus(property);
-  return nearest ? { ...nearest, label: nearest.campus.short } : null;
+  return nearest ? { ...nearest, label: nearest.campus.short, approximate } : null;
 };
 
 const OSM_ENGINES = { foot: 'fossgis_osrm_foot', bicycle: 'fossgis_osrm_bike', car: 'fossgis_osrm_car' };
