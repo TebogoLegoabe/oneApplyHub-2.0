@@ -62,7 +62,9 @@ const AppSidebar = ({ isOpen, onClose }) => {
     <>
       <div className={cn('fixed inset-0 z-40 bg-ink-950/50 transition-opacity duration-300 lg:hidden', isOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0')} onClick={onClose} aria-hidden="true" />
 
-      <aside className={cn('fixed inset-y-0 left-0 z-50 flex h-dvh w-[min(18rem,86vw)] shrink-0 flex-col border-r border-slate-200 bg-white transition-transform duration-300 ease-in-out dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:w-72 lg:translate-x-0', isOpen ? 'translate-x-0' : '-translate-x-full')}>
+      {/* Closed on a phone, the drawer is also invisible, so keyboard and screen-reader users
+          can't land on links that are off-screen. Visibility switches after the slide-out. */}
+      <aside className={cn('fixed inset-y-0 left-0 z-50 flex h-dvh w-[min(18rem,86vw)] shrink-0 flex-col border-r border-slate-200 bg-white transition-[transform,visibility] duration-300 ease-in-out dark:border-slate-800 dark:bg-slate-900 lg:visible lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:w-72 lg:translate-x-0', isOpen ? 'visible translate-x-0' : 'invisible -translate-x-full')}>
         <div className="flex items-center justify-between px-4 pb-2 pt-4">
           <Link to="/" onClick={onClose} className="rounded-lg"><Logo /><span className="sr-only"> home</span></Link>
           <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white lg:hidden" aria-label="Close menu"><X className="h-5 w-5" /></button>

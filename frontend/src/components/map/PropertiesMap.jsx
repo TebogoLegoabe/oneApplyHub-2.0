@@ -13,11 +13,12 @@ import ClusterLayer from './ClusterLayer';
 import { meIcon } from './icons';
 
 const Legend = () => (
-  <div className="pointer-events-none absolute left-3 top-3 z-[400] flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-[11px] font-semibold text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200">
+  // Stops short of the zoom buttons on the right, however narrow the phone.
+  <div className="pointer-events-none absolute left-3 top-3 z-[400] flex max-w-[calc(100%-4.5rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-[11px] font-semibold text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200">
     <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-brand-600" />Wits</span>
     <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-coral-500" />UJ</span>
     <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-ink-600" />Both</span>
-    <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-brand-700" /><span className="h-2.5 w-2.5 rounded-[3px] bg-coral-600" /><span className="h-2.5 w-2.5 rounded-[3px] bg-emerald-700" />Campuses &amp; colleges</span>
+    <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-brand-700" /><span className="h-2.5 w-2.5 rounded-[3px] bg-coral-600" /><span className="h-2.5 w-2.5 rounded-[3px] bg-emerald-700" />Campuses<span className="hidden min-[420px]:inline">&nbsp;&amp; colleges</span></span>
   </div>
 );
 

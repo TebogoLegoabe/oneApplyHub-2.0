@@ -69,7 +69,7 @@ const OpportunityCard = ({ opportunity }) => {
           </span>
           <div className="min-w-0">
             <h3 className="text-sm font-bold leading-snug text-slate-950 dark:text-white sm:text-base">{opportunity.title}</h3>
-            <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">{opportunity.provider}</p>
+            <p className="mt-0.5 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">{opportunity.provider}</p>
           </div>
         </div>
         <DeadlineChip days={days} />
@@ -77,9 +77,9 @@ const OpportunityCard = ({ opportunity }) => {
 
       <div className="mt-3 flex flex-wrap gap-1.5">
         <Badge tone={meta.tone} size="sm">{meta.label}</Badge>
-        {opportunity.field && <Badge size="sm">{opportunity.field}</Badge>}
-        {opportunity.location && <Badge size="sm" icon={MapPin}>{opportunity.location}</Badge>}
-        {opportunity.duration && <Badge size="sm" icon={CalendarDays}>{opportunity.duration}</Badge>}
+        {opportunity.field && <Badge size="sm" wrap>{opportunity.field}</Badge>}
+        {opportunity.location && <Badge size="sm" icon={MapPin} wrap>{opportunity.location}</Badge>}
+        {opportunity.duration && <Badge size="sm" icon={CalendarDays} wrap>{opportunity.duration}</Badge>}
       </div>
 
       {opportunity.salary_range && <p className="mt-3 text-sm font-semibold text-emerald-700 dark:text-emerald-400">{opportunity.salary_range}</p>}

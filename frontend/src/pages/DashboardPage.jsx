@@ -84,7 +84,8 @@ const StatCard = ({ icon: Icon, label, value, sub, tone, loading }) => (
         </p>
         <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">{sub}</p>
       </div>
-      <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', tone)}>
+      {/* Two cards share a phone's width, so the icon only shows from tablet size up. */}
+      <span className={cn('hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:flex', tone)}>
         <Icon className="h-5 w-5" aria-hidden="true" />
       </span>
     </div>
@@ -334,7 +335,7 @@ const DashboardPage = () => {
         <Alert tone="error" className="mb-4" action={<Button size="sm" variant="danger" onClick={fetchInsights}>Retry</Button>}>{insights.error}</Alert>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stats.map((stat) => <StatCard key={stat.label} {...stat} loading={loading} />)}
       </div>
 

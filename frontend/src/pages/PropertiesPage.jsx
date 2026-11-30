@@ -100,6 +100,8 @@ const PropertiesPage = () => {
   // browser back/forward, and shared links all work.
   const [searchParams, setSearchParams] = useSearchParams();
   const isDesktop = useMediaQuery('(min-width: 1024px)');
+  // Below ~420 px the search box shares its row with "Filters", so it gets a shorter hint.
+  const roomySearch = useMediaQuery('(min-width: 420px)');
   const geo = useGeolocation();
 
   const filters = useMemo(() => ({
@@ -404,7 +406,7 @@ const PropertiesPage = () => {
             icon={Search}
             type="search"
             aria-label="Search by name or location"
-            placeholder="Search by name or location"
+            placeholder={roomySearch ? 'Search by name or location' : 'Name or area'}
             value={searchDraft}
             onChange={(event) => setSearchDraft(event.target.value)}
           />

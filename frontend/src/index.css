@@ -276,3 +276,32 @@
   @apply flex -translate-x-1/2 -translate-y-full cursor-grab;
   width: max-content;
 }
+
+/*
+ * Residence result card (map panel, dashboard). It sizes itself to the card, not the
+ * screen: the same card is 190 px wide in a two-column dashboard on a laptop and 390 px
+ * in the map panel. Narrow cards get a smaller photo and the rating under the name, so
+ * the name, address and walking time keep their room.
+ */
+.oah-result {
+  container-type: inline-size;
+}
+.oah-result__photo {
+  width: 6rem;
+}
+.oah-result__head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+@container (min-width: 21rem) {
+  .oah-result__photo {
+    width: 8rem;
+  }
+  .oah-result__head {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+}
