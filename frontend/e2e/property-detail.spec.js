@@ -60,10 +60,10 @@ test.describe('Property detail — how far is it?', () => {
   });
 
   test('a residence without a pin explains the location is coming', async ({ page, request }) => {
-    await page.goto(`/properties/${await propertyId(request, 'Student Digz - Skyways')}`);
+    await page.goto(`/properties/${await propertyId(request, 'Campus Central - On Empire')}`);
     await expect(page.getByText('Map location coming soon')).toBeVisible();
     await expect(page.getByTestId('property-location-map')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: /Search the address/ })).toHaveAttribute('href', /openstreetmap\.org\/search\?query=12%20Sutherland/);
+    await expect(page.getByRole('link', { name: /Search the address/ })).toHaveAttribute('href', /openstreetmap\.org\/search\?query=Parktown%2C%20Johannesburg/);
   });
 
   test('nearby residences are listed with distances and link to each other', async ({ page, request }) => {

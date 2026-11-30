@@ -12,58 +12,58 @@ test.describe('Admin — pin a residence on the map', () => {
     await expect(page).toHaveURL(/\/admin$/);
     await page.getByRole('button', { name: /^Properties/ }).click();
 
-    // Seed data: Skyways plus the two Campus Central residences still need pins.
-    await expect(page.getByText('3 without a map pin')).toBeVisible();
-    await findProperty(page, 'Skyways');
-    const row = page.getByRole('row', { name: /Student Digz - Skyways/ });
+    // Seed data: the two Campus Central residences without a published address still need pins.
+    await expect(page.getByText('2 without a map pin')).toBeVisible();
+    await findProperty(page, 'On Empire');
+    const row = page.getByRole('row', { name: /Campus Central - On Empire/ });
     await expect(row.getByText('No pin')).toBeVisible();
-    await row.getByRole('button', { name: 'Set map location for Student Digz - Skyways' }).click();
+    await row.getByRole('button', { name: 'Set map location for Campus Central - On Empire' }).click();
 
-    const dialog = page.getByRole('dialog', { name: /Location · Student Digz - Skyways/ });
+    const dialog = page.getByRole('dialog', { name: /Location · Campus Central - On Empire/ });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Save location' })).toBeDisabled();
 
     // Search the address (OpenStreetMap Nominatim, answered by the test fixture) and pick the result.
     await dialog.getByRole('button', { name: 'Find' }).click();
-    await dialog.getByRole('button', { name: /12 Sutherland Avenue, Braamfontein/ }).click();
-    await expect(dialog.getByLabel('Latitude')).toHaveValue('-26.1952');
-    await expect(dialog.getByLabel('Longitude')).toHaveValue('28.0371');
+    await dialog.getByRole('button', { name: /Empire Road, Parktown/ }).click();
+    await expect(dialog.getByLabel('Latitude')).toHaveValue('-26.1862');
+    await expect(dialog.getByLabel('Longitude')).toHaveValue('28.0335');
 
     // Fine-tune by clicking the map: the coordinates update.
     const map = dialog.locator('.oah-map');
     await map.click({ position: { x: 120, y: 90 } });
-    await expect(dialog.getByLabel('Latitude')).not.toHaveValue('-26.1952');
-    await dialog.getByLabel('Latitude').fill('-26.1953');
-    await dialog.getByLabel('Longitude').fill('28.0372');
+    await expect(dialog.getByLabel('Latitude')).not.toHaveValue('-26.1862');
+    await dialog.getByLabel('Latitude').fill('-26.1861');
+    await dialog.getByLabel('Longitude').fill('28.0336');
 
     await dialog.getByRole('button', { name: 'Save location' }).click();
-    await expect(page.getByText('Location saved for Student Digz - Skyways.')).toBeVisible();
+    await expect(page.getByText('Location saved for Campus Central - On Empire.')).toBeVisible();
     await expect(dialog).toBeHidden();
     await expect(row.getByText('Exact')).toBeVisible();
-    await expect(page.getByText('2 without a map pin')).toBeVisible();
+    await expect(page.getByText('1 without a map pin')).toBeVisible();
 
     // The public page now shows distances to campus.
-    await page.goto('/properties?search=Skyways');
-    await page.getByRole('link', { name: 'Student Digz - Skyways' }).click();
+    await page.goto('/properties?search=On%20Empire');
+    await page.getByRole('link', { name: 'Campus Central - On Empire' }).click();
     await expect(page.getByTestId('campus-row').first()).toBeVisible();
     await expect(page.getByText('Exact (set by our team)')).toBeVisible();
 
     // Clean up: remove the pin again so the suite is repeatable.
     await page.goto('/admin');
     await page.getByRole('button', { name: /^Properties/ }).click();
-    await findProperty(page, 'Skyways');
-    await page.getByRole('row', { name: /Student Digz - Skyways/ }).getByRole('button', { name: /Set map location/ }).click();
+    await findProperty(page, 'On Empire');
+    await page.getByRole('row', { name: /Campus Central - On Empire/ }).getByRole('button', { name: /Set map location/ }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Remove pin' }).click();
-    await expect(page.getByText('Map pin removed for Student Digz - Skyways.')).toBeVisible();
-    await expect(page.getByRole('row', { name: /Student Digz - Skyways/ }).getByText('No pin')).toBeVisible();
-    await expect(page.getByText('3 without a map pin')).toBeVisible();
+    await expect(page.getByText('Map pin removed for Campus Central - On Empire.')).toBeVisible();
+    await expect(page.getByRole('row', { name: /Campus Central - On Empire/ }).getByText('No pin')).toBeVisible();
+    await expect(page.getByText('2 without a map pin')).toBeVisible();
   });
 
   test('impossible coordinates cannot be saved', async ({ page }) => {
     await login(page, ADMIN);
     await page.getByRole('button', { name: /^Properties/ }).click();
-    await findProperty(page, 'Skyways');
-    await page.getByRole('row', { name: /Student Digz - Skyways/ }).getByRole('button', { name: /Set map location/ }).click();
+    await findProperty(page, 'On Empire');
+    await page.getByRole('row', { name: /Campus Central - On Empire/ }).getByRole('button', { name: /Set map location/ }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Latitude').fill('95');
     await dialog.getByLabel('Longitude').fill('28.03');
@@ -89,11 +89,11 @@ test.describe('Admin — pin a residence on the map', () => {
 
     // The filter goes back to the first page and shows only residences without a pin.
     await page.getByRole('button', { name: 'Missing a map pin' }).click();
-    await expect(page.getByText('3 found', { exact: true })).toBeVisible();
-    await expect(rows).toHaveCount(3 + 1);
+    await expect(page.getByText('2 found', { exact: true })).toBeVisible();
+    await expect(rows).toHaveCount(2 + 1);
     await expect(pager).toBeHidden();
     for (const row of await rows.all()) if (!(await row.getByRole('columnheader').count())) await expect(row.getByText('No pin')).toBeVisible();
-    await expect(page.getByText('3 without a map pin')).toBeVisible();
+    await expect(page.getByText('2 without a map pin')).toBeVisible();
 
     // Street-level pins can be listed too, so they can be moved onto the building.
     await page.getByRole('button', { name: 'Approximate pin' }).click();

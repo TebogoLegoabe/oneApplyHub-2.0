@@ -413,9 +413,9 @@ Only use `docker compose down -v` when you're okay with deleting all local datab
 
 ## 🗺️ Maps: data, configuration and deployment
 
-Property locations live in three columns on `property`: `latitude`, `longitude` and `geo_precision` (`exact` = placed by an admin, `building` / `address` = geocoded, `street` = street midpoint only, so distances are approximate).
+Property locations live in three columns on `property`: `latitude`, `longitude` and `geo_precision` (`exact` = placed by an admin, `building` = on the residence's own building, `address` = an address point for that street number, `street` = estimated from the street address, so distances are approximate and shown with a "~").
 
-Seed coordinates for the properties in `backend/data/properties.json` were geocoded with OpenStreetMap Nominatim:
+Seed coordinates for the properties in `backend/data/properties.json` were checked one by one in Nov 2026 against each operator's own map links and address pages, OpenStreetMap buildings and house numbers, Anvil Property's building data and UJ's accredited accommodation list. 31 of the 60 pinned residences sit on their building or an exact address point; the other 29 are placed on the right block and side of the street from their house number. New properties can be geocoded with OpenStreetMap Nominatim, then checked the same way:
 
 ```powershell
 cd backend
@@ -424,10 +424,10 @@ python geocode_properties.py --dry-run   # re-run only for new properties; it sk
 
 Deploying this update to an existing database:
 
-1. `flask db upgrade` (Railway runs it automatically on deploy) adds the location columns, and data migration `d8e9f0a1b2c3` fills in the pin for every seeded residence that doesn't have one yet. It matches by name, only writes empty pins, and never touches other fields or admin-placed pins. `python backfill_locations.py` does the same job by hand if you ever need it again.
+1. `flask db upgrade` (Railway runs it automatically on deploy) adds the location columns, and data migration `d8e9f0a1b2c3` fills in the pin for every seeded residence that doesn't have one yet. It matches by name, only writes empty pins, and never touches other fields or admin-placed pins. `python backfill_locations.py` does the same job by hand if you ever need it again. Data migration `e9f0a1b2c3d4` then applies the Nov 2026 corrections: it moves every seeded pin to its checked position (admin-placed pins stay), fixes addresses that still hold the old seeded value (Amani House is 49 Jorissen Street, not 40) and renames "South Point - Relytant" to "South Point - Relyant" and "South Point - Epozini House" to "South Point - 46 De Korte". Run it before `seed.py --insert-only`, so the renamed residences aren't added twice.
 2. Add the new residences without touching existing ones: `python seed.py --insert-only --dry-run`, then `python seed.py --insert-only`.
-3. Pin anything left over in the admin dashboard: **Properties → Location**. Three seeded residences have no confirmed address yet: Student Digz - Skyways, Campus Central - On Empire and Campus Central - St Andrews.
-4. Most seeded residences (49 of 59) are pinned only to their street, so the site shows their distances with a "~". In **Properties**, the **Approximate pin** filter lists them; open **Location** and place each pin on its building. Start with the ones near campus (for example the Jorissen and Juta Street residences), since those decide which residences look nearest.
+3. Pin anything left over in the admin dashboard: **Properties → Location**. Two seeded residences have no published address yet: Campus Central - On Empire and Campus Central - St Andrews.
+4. The 29 estimated pins show their distances with a "~". In **Properties**, the **Approximate pin** filter lists them; when you can confirm a building, open **Location** and place the pin on it. B-Hive (address "TBC" on South Point's site) and Wynton Joy (3 Nugget Street, Joubert Park) are the least certain.
 
 Campuses and colleges (names, coordinates, map groups) are defined in `frontend/src/constants/campuses.js`.
 

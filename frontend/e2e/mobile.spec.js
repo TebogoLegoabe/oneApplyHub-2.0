@@ -30,7 +30,7 @@ test.describe('Mobile', () => {
 
     // A swipeable strip of photo cards sits over the bottom of the map, one per pinned residence.
     const cards = layer.getByTestId('map-carousel-card');
-    await expect(cards).toHaveCount(59);
+    await expect(cards).toHaveCount(60);
     await expect(cards.first()).toBeInViewport();
 
     // Pick a campus without leaving the map.
@@ -47,7 +47,7 @@ test.describe('Mobile', () => {
   });
 
   test('tapping a pin brings its photo card into view', async ({ page }) => {
-    await page.goto('/properties?view=map&search=Relytant');
+    await page.goto('/properties?view=map&search=Relyant');
     const layer = page.getByRole('dialog', { name: 'Map of residences' });
     const pin = layer.locator('.oah-pin');
     await expect(pin).toHaveCount(1);
@@ -55,7 +55,7 @@ test.describe('Mobile', () => {
     await expect(pin).toHaveClass(/is-active/);
     const card = layer.getByTestId('map-carousel-card');
     await expect(card).toHaveClass(/border-brand-600/);
-    await expect(card).toContainText('South Point - Relytant');
+    await expect(card).toContainText('South Point - Relyant');
     await expect(card.locator('img')).toHaveCount(1); // the residence's photo
   });
 
@@ -63,7 +63,7 @@ test.describe('Mobile', () => {
     await page.goto('/properties?view=map');
     const layer = page.getByRole('dialog', { name: 'Map of residences' });
     const cards = layer.getByTestId('map-carousel-card');
-    await expect(cards).toHaveCount(59);
+    await expect(cards).toHaveCount(60);
     const scale = layer.locator('.leaflet-control-scale-line');
     await expect(scale).toBeVisible();
     const scaleBefore = await scale.innerText();
