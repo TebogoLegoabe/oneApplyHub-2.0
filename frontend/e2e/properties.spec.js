@@ -47,7 +47,9 @@ test.describe('Find accommodation — list and filters', () => {
     await expect(page).not.toHaveURL(/max_km/);
     await distanceFrom(page).selectOption('');
     await expect(page).not.toHaveURL(/near=/);
-    await expect(page.getByTestId('distance-badge')).toHaveCount(0);
+    // Without a chosen campus, each card measures to its own nearest campus again.
+    await expect(page.getByTestId('distance-badge').filter({ hasNotText: 'to Wits Main' }).first()).toBeVisible();
+    await expect(resultHeading(page)).toHaveText('62 properties found');
   });
 
   test('Braamfontein colleges work as a starting point too', async ({ page }) => {
@@ -120,11 +122,11 @@ test.describe('Find accommodation — map', () => {
     await expect(dialog.getByTestId('properties-map')).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Back to the list' })).toBeFocused();
 
-    // Every pinned residence fits the first view, so the panel lists all 59 (3 have no pin yet).
+    // Every pinned residence fits the first view, so the panel lists all 60 (2 have no pin yet).
     const panel = resultsPanel(page);
-    await expect(panel.getByRole('heading', { level: 2 })).toHaveText('59 residences in this map area');
-    await expect(panel.getByTestId('map-list-card')).toHaveCount(59);
-    await expect(panel.getByText('59 on the map', { exact: false })).toBeVisible();
+    await expect(panel.getByRole('heading', { level: 2 })).toHaveText('60 residences in this map area');
+    await expect(panel.getByTestId('map-list-card')).toHaveCount(60);
+    await expect(panel.getByText('60 on the map', { exact: false })).toBeVisible();
 
     await dialog.getByRole('button', { name: 'Back to the list' }).click();
     await expect(page).not.toHaveURL(/view=/);
@@ -135,15 +137,17 @@ test.describe('Find accommodation — map', () => {
   test('the results panel follows the map as you zoom in', async ({ page }) => {
     await page.goto('/properties?view=map');
     const heading = resultsPanel(page).getByRole('heading', { level: 2 });
-    await expect(heading).toHaveText('59 residences in this map area');
+    await expect(heading).toHaveText('60 residences in this map area');
 
     const map = mapDialog(page).getByTestId('properties-map');
     await map.getByRole('button', { name: 'Zoom in' }).click();
     await map.getByRole('button', { name: 'Zoom in' }).click();
-    await expect(heading).not.toHaveText('59 residences in this map area');
-    const count = Number((await heading.innerText()).match(/^\d+/)[0]);
-    expect(count).toBeLessThan(59);
-    await expect(resultsPanel(page).getByTestId('map-list-card')).toHaveCount(count);
+    await expect(heading).not.toHaveText('60 residences in this map area');
+    // The zoom animates, so compare the heading and the cards once the panel has caught up.
+    await expect.poll(async () => {
+      const count = Number(((await heading.innerText()).match(/^\d+/) || [])[0]);
+      return count > 0 && count < 60 && count === await resultsPanel(page).getByTestId('map-list-card').count();
+    }).toBe(true);
   });
 
   test('map view shows clustered pins plus campus and college markers', async ({ page }) => {
@@ -154,7 +158,7 @@ test.describe('Find accommodation — map', () => {
     // 7 university campuses + 5 Braamfontein/Parktown colleges.
     await expect(map.locator('.oah-campus')).toHaveCount(12);
     await expect(map.locator('.oah-campus--college')).toHaveCount(5);
-    await expect(map.getByText(/3 without a map pin yet/)).toBeVisible();
+    await expect(map.getByText(/2 without a map pin yet/)).toBeVisible();
   });
 
   test('the old split link still opens the map view', async ({ page }) => {
@@ -163,27 +167,37 @@ test.describe('Find accommodation — map', () => {
     await expect(resultsPanel(page).getByTestId('map-list-card').first()).toBeVisible();
   });
 
-  test('residences sharing a street-level pin spiderfy apart instead of stacking', async ({ page }) => {
-    // All five Juta Street residences were geocoded to the same street midpoint.
-    await page.goto('/properties?view=map&search=Juta');
-    await expect(resultsPanel(page).getByRole('heading', { level: 2 })).toHaveText('5 residences in this map area');
+  test('residences in the same building spiderfy apart instead of stacking', async ({ page }) => {
+    // Thutong and The Verge 2 are both at 22 Jorissen Street, so they share one pin.
+    await page.goto('/properties?view=map&search=22%20Jorissen');
+    await expect(resultsPanel(page).getByRole('heading', { level: 2 })).toHaveText('2 residences in this map area');
     const map = mapDialog(page).getByTestId('properties-map');
     const cluster = map.locator('.oah-cluster');
     await expect(cluster).toHaveCount(1);
-    await expect(cluster).toHaveText('5');
+    await expect(cluster).toHaveText('2');
     await cluster.click();
-    await expect(map.locator('.oah-pin')).toHaveCount(5);
+    await expect(map.locator('.oah-pin')).toHaveCount(2);
     await map.locator('.oah-pin').first().click();
-    await expect(page.getByTestId('map-preview-card')).toContainText(/Juta|Nota Bene|Blackburn|Argon/);
+    await expect(page.getByTestId('map-preview-card')).toContainText(/Thutong|The Verge 2/);
+  });
+
+  test('Juta Street residences sit on their own buildings, not one shared point', async ({ page }) => {
+    await page.goto('/properties?view=map&search=Juta');
+    await expect(resultsPanel(page).getByRole('heading', { level: 2 })).toHaveText('5 residences in this map area');
+    const map = mapDialog(page).getByTestId('properties-map');
+    // When all five shared one street-midpoint pin, the map only ever showed a single "5"
+    // cluster. Now they are spread over their own buildings, so the fitted map shows more
+    // than one marker (polled, because the map fits and re-clusters after loading).
+    await expect.poll(() => map.locator('.oah-pin, .oah-cluster').count()).toBeGreaterThan(1);
   });
 
   test('a pin opens a card with the photo on top that links to the residence', async ({ page }) => {
-    await page.goto('/properties?view=map&search=Relytant');
+    await page.goto('/properties?view=map&search=Relyant');
     const pin = mapDialog(page).getByTestId('properties-map').locator('.oah-pin');
     await expect(pin).toHaveCount(1);
     await pin.click();
     const preview = page.getByTestId('map-preview-card');
-    await expect(preview).toContainText('South Point - Relytant');
+    await expect(preview).toContainText('South Point - Relyant');
     await expect(preview).toContainText(/R5[\s ]260/);
 
     // The photo spans the top of the card.
@@ -197,7 +211,7 @@ test.describe('Find accommodation — map', () => {
     await expect(resultsPanel(page).getByTestId('map-list-card')).toHaveClass(/border-brand-600/);
 
     await preview.getByRole('link', { name: 'View residence' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'South Point - Relytant' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'South Point - Relyant' })).toBeVisible();
   });
 
   test('clicking a pin scrolls its card into view in the results panel', async ({ page }) => {
@@ -230,7 +244,7 @@ test.describe('Find accommodation — map', () => {
   });
 
   test('hovering a card in the results panel highlights its pin', async ({ page }) => {
-    await page.goto('/properties?view=map&search=Relytant');
+    await page.goto('/properties?view=map&search=Relyant');
     const pin = mapDialog(page).getByTestId('properties-map').locator('.oah-pin');
     await expect(pin).toHaveCount(1);
     await resultsPanel(page).getByTestId('map-list-card').hover();
@@ -240,7 +254,7 @@ test.describe('Find accommodation — map', () => {
   });
 
   test('Escape closes the photo card first, then the map', async ({ page }) => {
-    await page.goto('/properties?view=map&search=Relytant');
+    await page.goto('/properties?view=map&search=Relyant');
     const dialog = mapDialog(page);
     await dialog.getByTestId('properties-map').locator('.oah-pin').click();
     const preview = page.getByTestId('map-preview-card');

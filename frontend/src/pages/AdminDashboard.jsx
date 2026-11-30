@@ -161,18 +161,18 @@ const Overview = ({ stats, user, onNav, onSeedOpportunities, seeding }) => {
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {cards.map(({ label, value, sub, icon: Icon, tab, tone }) => (
           <button
             key={label}
             type="button"
             onClick={() => onNav(tab)}
-            className="rounded-xl border border-slate-200 bg-white p-5 text-left shadow-card transition-colors hover:border-brand-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-brand-700"
+            className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-card transition-colors hover:border-brand-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-brand-700 sm:p-5"
           >
-            <span className={cn('mb-4 flex h-11 w-11 items-center justify-center rounded-xl', tone)}>
+            <span className={cn('mb-3 flex h-10 w-10 items-center justify-center rounded-xl sm:mb-4 sm:h-11 sm:w-11', tone)}>
               <Icon className="h-5 w-5" aria-hidden="true" />
             </span>
-            <p className="text-3xl font-bold tracking-tight text-slate-950 dark:text-white">{value ?? 0}</p>
+            <p className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">{value ?? 0}</p>
             <p className="mt-1 text-sm font-semibold text-slate-700 dark:text-slate-300">{label}</p>
             <p className="mt-0.5 text-xs text-slate-400">{sub}</p>
           </button>
@@ -1536,8 +1536,9 @@ const AdminDashboard = () => {
       />
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-slate-200 bg-white transition-transform duration-300 dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:translate-x-0',
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full',
+          // Invisible when closed on a phone, so its links leave the tab order (as AppSidebar).
+          'fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-slate-200 bg-white transition-[transform,visibility] duration-300 dark:border-slate-800 dark:bg-slate-900 lg:visible lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:translate-x-0',
+          sidebarOpen ? 'visible translate-x-0' : 'invisible -translate-x-full',
         )}
         aria-label="Admin navigation"
       >

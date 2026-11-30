@@ -39,9 +39,9 @@ const fakeRoute = (url) => {
 
 const NOMINATIM_RESULT = [{
   place_id: 1,
-  lat: '-26.1952',
-  lon: '28.0371',
-  display_name: '12 Sutherland Avenue, Braamfontein, Johannesburg, Gauteng, South Africa',
+  lat: '-26.1862',
+  lon: '28.0335',
+  display_name: 'Empire Road, Parktown, Johannesburg, Gauteng, South Africa',
 }];
 
 const test = base.test.extend({

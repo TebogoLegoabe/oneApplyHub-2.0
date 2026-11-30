@@ -4,6 +4,7 @@ import { ArrowUpRight, CheckCircle2, ThumbsDown, ThumbsUp, XCircle } from 'lucid
 import { REVIEW_CATEGORIES, ratingWord } from '../../constants/reviews';
 import { cn } from '../../utils/cn';
 import { formatDate, getUniversityCode } from '../../utils/format';
+import { ResidenceName } from '../property/PropertyBits';
 
 const LONG_REVIEW = 280;
 
@@ -57,9 +58,9 @@ const ReviewCard = ({ review, onHelpful, helpfulMarked = false, helpfulPending =
               {[meta, formatDate(review.created_at)].filter(Boolean).join(' · ')}
             </p>
             {showProperty && review.property_id && (
-              <Link to={`/properties/${review.property_id}`} className="mt-1 inline-flex max-w-full items-center gap-1 text-sm font-semibold text-brand-700 underline-offset-2 hover:underline dark:text-brand-300">
-                <span className="truncate">{review.property_name || 'View residence'}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <Link to={`/properties/${review.property_id}`} className="mt-1 inline-flex max-w-full items-start gap-1 text-sm font-semibold leading-snug text-brand-700 underline-offset-2 hover:underline dark:text-brand-300">
+                <span className="min-w-0">{review.property_name ? <ResidenceName name={review.property_name} /> : 'View residence'}</span>
+                <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </Link>
             )}
           </div>

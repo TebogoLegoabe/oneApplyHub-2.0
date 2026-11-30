@@ -5,7 +5,7 @@ import { cn } from '../../utils/cn';
 import { formatCurrency } from '../../utils/format';
 import { travelFrom } from '../../utils/geo';
 import { Skeleton } from '../ui';
-import { DistanceBadge, NsfasBadge, PropertyImage, RatingPill, UniversityBadge } from './PropertyBits';
+import { DistanceBadge, NsfasBadge, PropertyImage, RatingPill, ResidenceName, UniversityBadge } from './PropertyBits';
 
 /**
  * Residence card. The whole card is clickable via a stretched title link, so there is
@@ -56,7 +56,7 @@ const PropertyCard = ({ property, origin, active = false, onHover, showAmenities
               to={`/properties/${property.id}`}
               className="outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:ring-0 focus-visible:after:ring-2 focus-visible:after:ring-brand-500"
             >
-              {property.name}
+              <ResidenceName name={property.name} />
             </Link>
           </Heading>
           <RatingPill rating={property.average_rating} count={property.review_count} />

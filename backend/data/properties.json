@@ -41,8 +41,8 @@
     "contact_info": "064-850-8486 | apply@campuscentral.co.za",
     "website": "https://www.campuscentral.co.za/parktown-girton",
     "approved": true,
-    "latitude": -26.178797,
-    "longitude": 28.043297,
+    "latitude": -26.183155,
+    "longitude": 28.038343,
     "geo_precision": "building"
   },
   {
@@ -110,9 +110,9 @@
     "contact_info": "087-820-0640 | hello@thrivestudentliving.co.za",
     "website": "https://thrivestudentliving.co.za/arteria-parktown/",
     "approved": true,
-    "latitude": -26.177111,
-    "longitude": 28.048079,
-    "geo_precision": "street"
+    "latitude": -26.177534,
+    "longitude": 28.047479,
+    "geo_precision": "building"
   },
   {
     "name": "Respublica - Yale Village",
@@ -133,13 +133,13 @@
     "contact_info": "010-200-3000 | info@respublica.co.za",
     "website": "https://respublica.co.za/residence/yale-village/",
     "approved": true,
-    "latitude": -26.184227,
-    "longitude": 28.024482,
-    "geo_precision": "street"
+    "latitude": -26.184574,
+    "longitude": 28.026767,
+    "geo_precision": "address"
   },
   {
     "name": "CJ Students - Mill Junction",
-    "address": "123 Empire Road, Parktown, Johannesburg",
+    "address": "60 Carr Street, Newtown, Johannesburg",
     "property_type": "residence",
     "university": "wits",
     "price_min": 5000,
@@ -156,9 +156,9 @@
     "contact_info": "010-822-2828 | info@cjliving.co.za",
     "website": "https://cjstudents.co.za/mill-junction/",
     "approved": true,
-    "latitude": -26.184227,
-    "longitude": 28.024482,
-    "geo_precision": "street"
+    "latitude": -26.200698,
+    "longitude": 28.027086,
+    "geo_precision": "building"
   },
   {
     "name": "CJ Students - YW Junction",
@@ -179,13 +179,13 @@
     "contact_info": "087-163-9625 | hello@cjstudents.co.za",
     "website": "https://cjstudents.co.za/yw-junction/",
     "approved": true,
-    "latitude": -26.193097,
-    "longitude": 28.039472,
+    "latitude": -26.19316,
+    "longitude": 28.03995,
     "geo_precision": "street"
   },
   {
     "name": "Student Digz - Argyle House",
-    "address": "4 Queens Road, Parktown, Johannesburg",
+    "address": "De Korte Street, Braamfontein, Johannesburg",
     "property_type": "residence",
     "university": "both",
     "price_min": 4800,
@@ -203,9 +203,9 @@
     "contact_info": "071-047-5191 | info@studentdigz.co.za",
     "website": "https://studentdigz.co.za/product-category/building/argyle-center/",
     "approved": true,
-    "latitude": -26.176263,
-    "longitude": 28.04173,
-    "geo_precision": "street"
+    "latitude": -26.192915,
+    "longitude": 28.04348,
+    "geo_precision": "building"
   },
   {
     "name": "Thrive Living - Apex Student",
@@ -227,9 +227,9 @@
     "contact_info": "087-820-0640 | hello@thrivestudentliving.co.za",
     "website": "https://thrivestudentliving.co.za/apex-studios/",
     "approved": true,
-    "latitude": -26.192966,
-    "longitude": 28.034072,
-    "geo_precision": "street"
+    "latitude": -26.193843,
+    "longitude": 28.028319,
+    "geo_precision": "building"
   },
   {
     "name": "Thrive Living - Crescent",
@@ -251,9 +251,9 @@
     "contact_info": "087-820-0640 | hello@thrivestudentliving.co.za",
     "website": "https://thrivestudentliving.co.za/crescent-studios/",
     "approved": true,
-    "latitude": -26.194799,
-    "longitude": 28.03022,
-    "geo_precision": "street"
+    "latitude": -26.19408,
+    "longitude": 28.02993,
+    "geo_precision": "building"
   },
   {
     "name": "Thrive Living - Horizon Heights",
@@ -275,9 +275,9 @@
     "contact_info": "087-820-0640 | hello@thrivestudentliving.co.za",
     "website": "https://thrivestudentliving.co.za/residences/johannesburg/horizon-heights/",
     "approved": true,
-    "latitude": -26.185657,
-    "longitude": 28.005546,
-    "geo_precision": "street"
+    "latitude": -26.184834,
+    "longitude": 28.002849,
+    "geo_precision": "building"
   },
   {
     "name": "Thrive Living - Kingsway Place",
@@ -299,8 +299,8 @@
     "contact_info": "087-820-0640 | hello@thrivestudentliving.co.za",
     "website": "https://thrivestudentliving.co.za/kingsway-place/",
     "approved": true,
-    "latitude": -26.184126,
-    "longitude": 28.007199,
+    "latitude": -26.184342,
+    "longitude": 28.006628,
     "geo_precision": "building"
   },
   {
@@ -323,13 +323,13 @@
     "contact_info": "087-820-0640 | hello@thrivestudentliving.co.za",
     "website": "https://thrivestudentliving.co.za/richmond-central/",
     "approved": true,
-    "latitude": -26.184109,
-    "longitude": 28.005015,
-    "geo_precision": "street"
+    "latitude": -26.183833,
+    "longitude": 28.003123,
+    "geo_precision": "building"
   },
   {
     "name": "Thrive Living - Richmond Corner",
-    "address": "52 Richmond Avenue, Auckland Park, Johannesburg",
+    "address": "56 Richmond Avenue, Auckland Park, Johannesburg",
     "property_type": "residence",
     "university": "both",
     "price_min": 5450,
@@ -347,9 +347,9 @@
     "contact_info": "087-820-0640 | hello@thrivestudentliving.co.za",
     "website": "https://richmondcorner.co.za/",
     "approved": true,
-    "latitude": -26.184109,
-    "longitude": 28.005015,
-    "geo_precision": "street"
+    "latitude": -26.184526,
+    "longitude": 28.00532,
+    "geo_precision": "building"
   },
   {
     "name": "South Point - Mvelelo",
@@ -370,8 +370,8 @@
     "contact_info": "076-011-5702 | info@southpoint.co.za",
     "website": "https://www.staysouthpoint.co.za/joburg/myelelo-house",
     "approved": true,
-    "latitude": -26.192354,
-    "longitude": 28.035749,
+    "latitude": -26.1947,
+    "longitude": 28.0359,
     "geo_precision": "street"
   },
   {
@@ -398,7 +398,7 @@
     "geo_precision": "building"
   },
   {
-    "name": "South Point - Epozini House",
+    "name": "South Point - 46 De Korte",
     "address": "46 De Korte Street, Braamfontein, Johannesburg",
     "property_type": "apartment",
     "university": "wits",
@@ -416,8 +416,8 @@
     "contact_info": "011-489-1900 | info@southpoint.co.za",
     "website": "https://www.staysouthpoint.co.za/joburg/46-de-korte",
     "approved": true,
-    "latitude": -26.192841,
-    "longitude": 28.040514,
+    "latitude": -26.1942,
+    "longitude": 28.0321,
     "geo_precision": "street"
   },
   {
@@ -439,13 +439,13 @@
     "contact_info": "011-489-1900 | info@southpoint.co.za",
     "website": "https://www.staysouthpoint.co.za/joburg/geldenhuys-house",
     "approved": true,
-    "latitude": -26.192788,
-    "longitude": 28.035551,
+    "latitude": -26.19272,
+    "longitude": 28.03478,
     "geo_precision": "street"
   },
   {
     "name": "South Point - Diamond House",
-    "address": "33 Melle Street, Braamfontein, Johannesburg",
+    "address": "35 Melle Street, Braamfontein, Johannesburg",
     "property_type": "apartment",
     "university": "wits",
     "price_min": 5380,
@@ -461,13 +461,13 @@
     "contact_info": "011-489-1900 | info@southpoint.co.za",
     "website": "https://www.staysouthpoint.co.za/joburg/diamond-house",
     "approved": true,
-    "latitude": -26.189713,
-    "longitude": 28.035402,
+    "latitude": -26.1933,
+    "longitude": 28.0357,
     "geo_precision": "street"
   },
   {
     "name": "South Point - Melridge House",
-    "address": "Melridge Building, Stiemens Street, Braamfontein, Johannesburg",
+    "address": "Corner Stiemens and Melle Street, Braamfontein, Johannesburg",
     "property_type": "apartment",
     "university": "wits",
     "price_min": 4930,
@@ -483,9 +483,9 @@
     "contact_info": "076-011-5702 | info@southpoint.co.za",
     "website": "https://www.staysouthpoint.co.za/joburg/melridge-house",
     "approved": true,
-    "latitude": -26.191965,
-    "longitude": 28.035676,
-    "geo_precision": "street"
+    "latitude": -26.1918,
+    "longitude": 28.0354,
+    "geo_precision": "building"
   },
   {
     "name": "South Point - Norvic House",
@@ -505,9 +505,9 @@
     "contact_info": "076-011-5702 | info@southpoint.co.za",
     "website": "https://www.staysouthpoint.co.za/joburg/norvic-house",
     "approved": true,
-    "latitude": -26.193097,
-    "longitude": 28.039472,
-    "geo_precision": "street"
+    "latitude": -26.1932,
+    "longitude": 28.0368,
+    "geo_precision": "building"
   },
   {
     "name": "South Point - Blackburn",
@@ -527,8 +527,8 @@
     "contact_info": "011-489-1900 | info@southpoint.co.za",
     "website": "https://www.staysouthpoint.co.za/joburg/blackburn-house",
     "approved": true,
-    "latitude": -26.194873,
-    "longitude": 28.031303,
+    "latitude": -26.1941,
+    "longitude": 28.0356,
     "geo_precision": "street"
   },
   {
@@ -549,13 +549,13 @@
     "contact_info": "076-011-5702 | info@southpoint.co.za",
     "website": "https://www.staysouthpoint.co.za/joburg/vds",
     "approved": true,
-    "latitude": -26.192354,
-    "longitude": 28.035749,
-    "geo_precision": "street"
+    "latitude": -26.1938,
+    "longitude": 28.0363,
+    "geo_precision": "building"
   },
   {
     "name": "South Point - Argon House",
-    "address": "89 Juta Street, Braamfontein, Johannesburg",
+    "address": "87 Juta Street, Braamfontein, Johannesburg",
     "property_type": "apartment",
     "university": "wits",
     "price_min": 4930,
@@ -571,8 +571,8 @@
     "contact_info": "076-011-5702 | info@southpoint.co.za",
     "website": "https://www.staysouthpoint.co.za/joburg/argon-house",
     "approved": true,
-    "latitude": -26.194873,
-    "longitude": 28.031303,
+    "latitude": -26.1941,
+    "longitude": 28.0358,
     "geo_precision": "street"
   },
   {
@@ -593,9 +593,9 @@
     "contact_info": "060-018-9901 | info@southpoint.co.za",
     "website": "https://www.staysouthpoint.co.za/joburg/ksi",
     "approved": true,
-    "latitude": -26.192618,
-    "longitude": 28.036978,
-    "geo_precision": "street"
+    "latitude": -26.1954,
+    "longitude": 28.0371,
+    "geo_precision": "building"
   },
   {
     "name": "South Point - Clifton Heights",
@@ -615,9 +615,9 @@
     "contact_info": "011-489-1900 | info@southpoint.co.za",
     "website": "https://www.staysouthpoint.co.za/joburg/clifton-heights",
     "approved": true,
-    "latitude": -26.192734,
-    "longitude": 28.042774,
-    "geo_precision": "street"
+    "latitude": -26.1937,
+    "longitude": 28.0368,
+    "geo_precision": "building"
   },
   {
     "name": "South Point - B-Hive",
@@ -643,7 +643,7 @@
   },
   {
     "name": "South Point - Phumelela House",
-    "address": "99 Simmons Street, Braamfontein, Johannesburg",
+    "address": "99 Simmonds Street, Braamfontein, Johannesburg",
     "property_type": "apartment",
     "university": "wits",
     "price_min": 5320,
@@ -659,8 +659,8 @@
     "contact_info": "011-489-1918 | info@southpoint.co.za",
     "website": "https://www.staysouthpoint.co.za/joburg/phumelela-house",
     "approved": true,
-    "latitude": -26.196745,
-    "longitude": 28.038566,
+    "latitude": -26.194,
+    "longitude": 28.0381,
     "geo_precision": "street"
   },
   {
@@ -703,13 +703,13 @@
     "contact_info": "010-109-1700 / 071-999-1246 | info@campusafrica.co.za",
     "website": "https://campusafrica.co.za/residences/80-jorissen/",
     "approved": true,
-    "latitude": -26.192788,
-    "longitude": 28.035551,
+    "latitude": -26.193,
+    "longitude": 28.0352,
     "geo_precision": "street"
   },
   {
     "name": "Campus Africa - Amani House",
-    "address": "40 Jorissen Street, Braamfontein, Johannesburg",
+    "address": "49 Jorissen Street, Braamfontein, Johannesburg",
     "property_type": "residence",
     "university": "both",
     "price_min": 5500,
@@ -727,9 +727,9 @@
     "contact_info": "010-109-1700 / 071-999-1246 | info@campusafrica.co.za",
     "website": "https://campusafrica.co.za/residences/49-jorissen/",
     "approved": true,
-    "latitude": -26.193395,
-    "longitude": 28.031548,
-    "geo_precision": "address"
+    "latitude": -26.192497,
+    "longitude": 28.035959,
+    "geo_precision": "building"
   },
   {
     "name": "Campus Africa - Rennie House",
@@ -771,8 +771,8 @@
     "contact_info": "010-109-1700 / 071-999-1246 | info@campusafrica.co.za",
     "website": "https://campusafrica.co.za/residences/braamlofts/",
     "approved": true,
-    "latitude": -26.190642,
-    "longitude": 28.036703,
+    "latitude": -26.1945,
+    "longitude": 28.0374,
     "geo_precision": "street"
   },
   {
@@ -815,8 +815,8 @@
     "contact_info": "010-109-1700 / 071-999-1246 | info@campusafrica.co.za",
     "website": "https://campusafrica.co.za/residences/wynton-joy/",
     "approved": true,
-    "latitude": -26.202981,
-    "longitude": 28.052581,
+    "latitude": -26.1962,
+    "longitude": 28.0521,
     "geo_precision": "street"
   },
   {
@@ -839,9 +839,9 @@
     "contact_info": "010-010-9220 | uoj@risestudentliving.com",
     "website": "https://www.risestudentliving.com/UOJS/",
     "approved": true,
-    "latitude": -26.192966,
-    "longitude": 28.034072,
-    "geo_precision": "street"
+    "latitude": -26.193469,
+    "longitude": 28.031771,
+    "geo_precision": "address"
   },
   {
     "name": "Braamfontein Gate",
@@ -892,8 +892,8 @@
     "contact_info": "087-232-5511 | howzit@urbancircle.co.za",
     "website": "https://www.urbancircle.co.za/residences/nota-bene/",
     "approved": true,
-    "latitude": -26.194873,
-    "longitude": 28.031303,
+    "latitude": -26.1949,
+    "longitude": 28.0326,
     "geo_precision": "street"
   },
   {
@@ -916,9 +916,9 @@
     "contact_info": "011-403-1111 | stay@j-one.co.za",
     "website": "https://www.j-one.co.za/",
     "approved": true,
-    "latitude": -26.196065,
-    "longitude": 28.040412,
-    "geo_precision": "street"
+    "latitude": -26.196,
+    "longitude": 28.037148,
+    "geo_precision": "building"
   },
   {
     "name": "Born Free - The Verge 1",
@@ -939,8 +939,8 @@
     "contact_info": "063-360-1558 | info@bornfreerentals.co.za",
     "website": "https://bornfreerentals.co.za/application-form-42-de-korte-street-braamfontein/",
     "approved": true,
-    "latitude": -26.192841,
-    "longitude": 28.040514,
+    "latitude": -26.1942,
+    "longitude": 28.0317,
     "geo_precision": "street"
   },
   {
@@ -962,8 +962,8 @@
     "contact_info": "063-360-1558 | info@bornfreerentals.co.za",
     "website": "https://bornfreerentals.co.za/application-form-22-jorissen-street-braamfontein/",
     "approved": true,
-    "latitude": -26.192966,
-    "longitude": 28.034072,
+    "latitude": -26.19373,
+    "longitude": 28.02953,
     "geo_precision": "street"
   },
   {
@@ -984,8 +984,8 @@
     "contact_info": "021-002-5051 | info@thutongjunction.co.za",
     "website": "https://thutongjunction.co.za/",
     "approved": true,
-    "latitude": -26.192966,
-    "longitude": 28.034072,
+    "latitude": -26.19373,
+    "longitude": 28.02953,
     "geo_precision": "street"
   },
   {
@@ -1007,8 +1007,8 @@
     "contact_info": "087-078-2143 | info@ugate.co.za",
     "website": "https://ugate.co.za/",
     "approved": true,
-    "latitude": -26.19122,
-    "longitude": 28.03514,
+    "latitude": -26.191709,
+    "longitude": 28.033799,
     "geo_precision": "street"
   },
   {
@@ -1027,8 +1027,8 @@
     "contact_info": "083-264-0005 | goldencitystudentres@gmail.com",
     "website": "https://93juta.com/",
     "approved": true,
-    "latitude": -26.194873,
-    "longitude": 28.031303,
+    "latitude": -26.194,
+    "longitude": 28.0363,
     "geo_precision": "street"
   },
   {
@@ -1047,8 +1047,8 @@
     "contact_info": "083-264-0005 | goldencitystudentres@gmail.com",
     "website": "https://93juta.com/rooms/95-on-juta/",
     "approved": true,
-    "latitude": -26.194873,
-    "longitude": 28.031303,
+    "latitude": -26.194,
+    "longitude": 28.0366,
     "geo_precision": "street"
   },
   {
@@ -1097,9 +1097,9 @@
     "contact_info": "010-055-1451 | info@studentdigz.co.za",
     "website": "https://studentdigz.co.za/accommodation/",
     "approved": true,
-    "latitude": -26.192258,
-    "longitude": 28.043707,
-    "geo_precision": "street"
+    "latitude": -26.192859,
+    "longitude": 28.043167,
+    "geo_precision": "building"
   },
   {
     "name": "Student Digz - Skyways",
@@ -1121,11 +1121,14 @@
     ],
     "contact_info": "010-055-1451 | info@studentdigz.co.za",
     "website": "https://www.studentdigz.co.za/skyways/",
-    "approved": true
+    "approved": true,
+    "latitude": -26.193239,
+    "longitude": 28.04291,
+    "geo_precision": "building"
   },
   {
-    "name": "South Point - Relytant",
-    "address": "136 Sivewright, New Doornfontein, Johannesburg",
+    "name": "South Point - Relyant",
+    "address": "136 Sivewright Avenue, New Doornfontein, Johannesburg",
     "property_type": "apartment",
     "university": "uj",
     "price_min": 5260,
@@ -1141,8 +1144,8 @@
     "contact_info": "061-938-7611 | info@southpoint.co.za",
     "website": "https://www.staysouthpoint.co.za/joburg/relyant",
     "approved": true,
-    "latitude": -26.192879,
-    "longitude": 28.059293,
+    "latitude": -26.1929,
+    "longitude": 28.0598,
     "geo_precision": "street"
   },
   {
@@ -1163,8 +1166,8 @@
     "contact_info": "010-109-1700 / 072-475-4652 | info@campusafrica.co.za",
     "website": "https://campusafrica.co.za/residences/dunvista-mansions/",
     "approved": true,
-    "latitude": -26.189952,
-    "longitude": 28.050105,
+    "latitude": -26.192,
+    "longitude": 28.0504,
     "geo_precision": "street"
   },
   {
@@ -1188,9 +1191,9 @@
     "contact_info": "0600-189-901 | info@staysouthpoint.co.za",
     "website": "https://www.staysouthpoint.co.za/joburg/66-de-korte",
     "approved": true,
-    "latitude": -26.192841,
-    "longitude": 28.040514,
-    "geo_precision": "street"
+    "latitude": -26.194,
+    "longitude": 28.034,
+    "geo_precision": "building"
   },
   {
     "name": "Respublica - The Fields",
@@ -1213,9 +1216,9 @@
     "contact_info": "0100-200-300 | info@respublica.co.za",
     "website": "https://respublica.co.za/residence/the-fields/",
     "approved": true,
-    "latitude": -26.192907,
-    "longitude": 28.060206,
-    "geo_precision": "street"
+    "latitude": -26.192875,
+    "longitude": 28.060659,
+    "geo_precision": "building"
   },
   {
     "name": "Respublica - Saratoga Village",
@@ -1303,8 +1306,8 @@
     "contact_info": "WhatsApp 060-016-5260",
     "website": "https://www.urbancircle.co.za/residences/the-house-that-stanley-built/",
     "approved": true,
-    "latitude": -26.184055,
-    "longitude": 28.013402,
+    "latitude": -26.1849,
+    "longitude": 28.0186,
     "geo_precision": "street"
   },
   {
@@ -1328,8 +1331,8 @@
     "contact_info": "WhatsApp 060-016-5260",
     "website": "https://www.urbancircle.co.za/residences/wa/",
     "approved": true,
-    "latitude": -26.199772,
-    "longitude": 28.055777,
+    "latitude": -26.19895,
+    "longitude": 28.055645,
     "geo_precision": "street"
   },
   {
@@ -1352,8 +1355,8 @@
     "contact_info": "WhatsApp 060-016-5260",
     "website": "https://www.urbancircle.co.za/residences/sovereign-heights/",
     "approved": true,
-    "latitude": -26.199772,
-    "longitude": 28.055777,
+    "latitude": -26.201,
+    "longitude": 28.056,
     "geo_precision": "street"
   },
   {
@@ -1376,8 +1379,8 @@
     "contact_info": "WhatsApp 060-016-5260",
     "website": "https://www.urbancircle.co.za/residences/eastside/",
     "approved": true,
-    "latitude": -26.19598,
-    "longitude": 28.05476,
+    "latitude": -26.198997,
+    "longitude": 28.055213,
     "geo_precision": "street"
   },
   {
@@ -1425,8 +1428,8 @@
     "contact_info": "WhatsApp 060-016-5260",
     "website": "https://www.urbancircle.co.za/residences/highbury-house/",
     "approved": true,
-    "latitude": -26.204539,
-    "longitude": 28.059179,
-    "geo_precision": "street"
+    "latitude": -26.204681,
+    "longitude": 28.058979,
+    "geo_precision": "address"
   }
 ]

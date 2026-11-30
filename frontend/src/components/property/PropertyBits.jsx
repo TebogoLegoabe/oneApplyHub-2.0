@@ -5,6 +5,18 @@ import { cn } from '../../utils/cn';
 import { formatDistance, formatMinutes, walkBand } from '../../utils/geo';
 
 /**
+ * "Campus Africa - Amani House" that wraps after the dash ("Campus Africa -" / "Amani
+ * House") instead of starting a line with it. Only the line breaking changes: the text is
+ * exactly the name, so copying it, searching for it and screen readers are unaffected.
+ */
+export const ResidenceName = ({ name }) => {
+  const match = /^(.*?)(\S+) - (.+)$/.exec(name || '');
+  if (!match) return name || '';
+  const [, before, lastWord, rest] = match;
+  return <>{before}<span className="whitespace-nowrap">{lastWord} -</span> {rest}</>;
+};
+
+/**
  * Property photo with a quiet neutral fallback. Listing photos are hot-linked from
  * residence websites, so a broken or blocked image falls back instead of showing an icon.
  */
@@ -75,8 +87,11 @@ const BAND_STYLES = {
   far: 'bg-coral-100 text-coral-800 ring-coral-300 dark:bg-coral-500/15 dark:text-coral-200 dark:ring-coral-400/30',
 };
 
-/** "9 min walk · 650 m to Wits Main", coloured by how walkable it is. */
-export const DistanceBadge = ({ travel, className, size = 'md', showLabel = true }) => {
+/**
+ * "9 min walk · 650 m to Wits Main", coloured by how walkable it is. `compact` keeps only
+ * the time, for the narrow photo cards over the phone map.
+ */
+export const DistanceBadge = ({ travel, className, size = 'md', showLabel = true, compact = false }) => {
   if (!travel) return null;
   const band = walkBand(travel.walkMin);
   const far = band === 'far';
@@ -91,7 +106,7 @@ export const DistanceBadge = ({ travel, className, size = 'md', showLabel = true
         size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs',
         className,
       )}
-      title={travel.approximate ? 'Approximate: the map pin is on the street, not the building' : undefined}
+      title={travel.approximate ? 'Approximate: the pin is placed from the street address, not on the building' : undefined}
       data-testid="distance-badge"
     >
       <Icon className={size === 'sm' ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 shrink-0'} aria-hidden="true" />
@@ -100,9 +115,11 @@ export const DistanceBadge = ({ travel, className, size = 'md', showLabel = true
         <span aria-hidden={travel.approximate || undefined}>{approx}</span>
         {far ? `${formatMinutes(travel.driveMin)} drive` : `${formatMinutes(travel.walkMin)} walk`}
       </span>
-      <span className="truncate font-semibold opacity-80">
-        · {approx}{formatDistance(travel.straightKm)}{showLabel && travel.label ? ` to ${travel.label}` : ''}
-      </span>
+      {!compact && (
+        <span className="truncate font-semibold opacity-80">
+          · {approx}{formatDistance(travel.straightKm)}{showLabel && travel.label ? ` to ${travel.label}` : ''}
+        </span>
+      )}
     </span>
   );
 };

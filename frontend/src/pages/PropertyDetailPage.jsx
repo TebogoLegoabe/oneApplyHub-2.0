@@ -11,7 +11,7 @@ import { useHelpfulVotes } from '../hooks/useHelpfulVotes';
 import { parseAmenities, renderAmenityIcon } from '../constants/amenities';
 import { CAMPUSES, COLLEGE_CAMPUSES, UNIVERSITIES, UNIVERSITY_CAMPUSES, campusesFor } from '../constants/campuses';
 import { MapFrame, PropertyLocationMap } from '../components/map';
-import { CampusIcon, DistanceBadge, NsfasBadge, PropertyImage, RatingPill, UniversityBadge } from '../components/property/PropertyBits';
+import { CampusIcon, DistanceBadge, NsfasBadge, PropertyImage, RatingPill, ResidenceName, UniversityBadge } from '../components/property/PropertyBits';
 import ReviewCard from '../components/reviews/ReviewCard';
 import ReviewsSummary from '../components/reviews/ReviewsSummary';
 import { REVIEW_SORTS } from '../constants/reviews';
@@ -252,7 +252,7 @@ const NearbyResidences = ({ propertyId }) => {
                   <PropertyImage property={item} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-slate-950 group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-300">{item.name}</p>
+                  <p className="line-clamp-2 text-sm font-bold leading-snug text-slate-950 group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-300"><ResidenceName name={item.name} /></p>
                   <p className="mt-0.5 text-xs font-semibold text-slate-500 dark:text-slate-400">From {formatCurrency(item.price_min)} / month</p>
                   <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                     <Footprints className="h-3 w-3" aria-hidden="true" />
@@ -441,7 +441,7 @@ const PropertyDetailPage = () => {
             <div className="p-5 sm:p-7">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">{property.name}</h1>
+                  <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl"><ResidenceName name={property.name} /></h1>
                   <p className="mt-2 flex items-start gap-1.5 text-sm text-slate-500 dark:text-slate-400">
                     <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-coral-500" aria-hidden="true" />
                     {property.address}

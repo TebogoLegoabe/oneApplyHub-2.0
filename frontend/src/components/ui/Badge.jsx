@@ -15,16 +15,22 @@ const TONES = {
   inverse: 'bg-white/15 text-white ring-white/20',
 };
 
-const Badge = ({ tone = 'neutral', size = 'md', icon: Icon, className, children }) => (
+/**
+ * Small status / metadata pill. Short labels stay on one line; pass `wrap` for free text
+ * (a location, a duration) that can be a sentence long, so it wraps inside the card on a
+ * phone instead of pushing the page sideways.
+ */
+const Badge = ({ tone = 'neutral', size = 'md', icon: Icon, wrap = false, className, children }) => (
   <span
     className={cn(
-      'inline-flex items-center gap-1 whitespace-nowrap rounded-full font-semibold ring-1 ring-inset',
+      'inline-flex max-w-full gap-1 font-semibold ring-1 ring-inset',
+      wrap ? 'items-start whitespace-normal break-words rounded-lg text-left' : 'items-center whitespace-nowrap rounded-full',
       size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs',
       TONES[tone] || TONES.neutral,
       className,
     )}
   >
-    {Icon && <Icon className={size === 'sm' ? 'h-3 w-3' : 'h-3.5 w-3.5'} aria-hidden="true" />}
+    {Icon && <Icon className={cn('shrink-0', size === 'sm' ? 'h-3 w-3' : 'h-3.5 w-3.5', wrap && 'mt-px')} aria-hidden="true" />}
     {children}
   </span>
 );

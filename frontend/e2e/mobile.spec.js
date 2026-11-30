@@ -1,4 +1,7 @@
-const { test, expect } = require('./fixtures');
+const { test, expect, STUDENT, login } = require('./fixtures');
+
+/** How far a page scrolls sideways, in pixels (0 when it fits the screen). */
+const sidewaysOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 test.describe('Mobile', () => {
   test('menu opens with the main links and sign-up call to action', async ({ page }) => {
@@ -30,7 +33,7 @@ test.describe('Mobile', () => {
 
     // A swipeable strip of photo cards sits over the bottom of the map, one per pinned residence.
     const cards = layer.getByTestId('map-carousel-card');
-    await expect(cards).toHaveCount(59);
+    await expect(cards).toHaveCount(60);
     await expect(cards.first()).toBeInViewport();
 
     // Pick a campus without leaving the map.
@@ -47,7 +50,7 @@ test.describe('Mobile', () => {
   });
 
   test('tapping a pin brings its photo card into view', async ({ page }) => {
-    await page.goto('/properties?view=map&search=Relytant');
+    await page.goto('/properties?view=map&search=Relyant');
     const layer = page.getByRole('dialog', { name: 'Map of residences' });
     const pin = layer.locator('.oah-pin');
     await expect(pin).toHaveCount(1);
@@ -55,7 +58,7 @@ test.describe('Mobile', () => {
     await expect(pin).toHaveClass(/is-active/);
     const card = layer.getByTestId('map-carousel-card');
     await expect(card).toHaveClass(/border-brand-600/);
-    await expect(card).toContainText('South Point - Relytant');
+    await expect(card).toContainText('South Point - Relyant');
     await expect(card.locator('img')).toHaveCount(1); // the residence's photo
   });
 
@@ -63,7 +66,7 @@ test.describe('Mobile', () => {
     await page.goto('/properties?view=map');
     const layer = page.getByRole('dialog', { name: 'Map of residences' });
     const cards = layer.getByTestId('map-carousel-card');
-    await expect(cards).toHaveCount(59);
+    await expect(cards).toHaveCount(60);
     const scale = layer.locator('.leaflet-control-scale-line');
     await expect(scale).toBeVisible();
     const scaleBefore = await scale.innerText();
@@ -103,5 +106,28 @@ test.describe('Mobile', () => {
     await expect(page.getByRole('complementary', { name: 'Why oneApplyHub' })).toBeHidden();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
+  });
+
+  test('the main pages fit a small 360 px phone without sideways scrolling', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    for (const path of ['/', '/properties', '/properties?near=wits-main', '/reviews', '/bursaries', '/opportunities', '/register']) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      expect(await sidewaysOverflow(page), `${path} scrolls sideways`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('on a small phone the dashboard shows each nearby residence’s whole walking time', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await login(page, STUDENT);
+    const cards = page.getByRole('region', { name: /^Residences near/ }).getByTestId('map-list-card');
+    await expect(cards).toHaveCount(4);
+    for (const badge of await cards.getByTestId('distance-badge').all()) {
+      // Neither the time nor the distance is cut off with an ellipsis (screen-reader-only text aside).
+      const clipped = await badge.evaluate((el) => [...el.querySelectorAll('span:not(.sr-only)')].some((span) => span.scrollWidth > span.clientWidth + 1));
+      expect(clipped).toBe(false);
+    }
+    expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(1);
   });
 });

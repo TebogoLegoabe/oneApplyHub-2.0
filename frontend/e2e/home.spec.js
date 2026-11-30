@@ -58,7 +58,7 @@ test.describe('Home page', () => {
     await expect(page.getByRole('link', { name: 'Chante Schatz' })).toHaveAttribute('href', /commons\.wikimedia\.org\/wiki\/File:Great_Hall/);
     await expect(page.getByRole('link', { name: 'CC BY-SA 4.0' }).first()).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/');
 
-    // Most pins are street-level, so the page names no single "closest" residence.
+    // Many pins are estimated from the street address, so the page names no single "closest" residence.
     await expect(page.getByText(/closest to/i)).toHaveCount(0);
 
     // The "Why oneApplyHub" photo is a Braamfontein street, credited under its licence.

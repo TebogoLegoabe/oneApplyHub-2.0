@@ -21,8 +21,9 @@ class Property(db.Model):
     approved = db.Column(db.Boolean, default=False, nullable=False)
     nsfas_accredited = db.Column(db.Boolean, default=False, nullable=False)
     # Map position (WGS84). geo_precision records how the pin was placed:
-    # 'exact' (admin picked it on the map), 'building' / 'address' (geocoded),
-    # or 'street' (street midpoint only — distances are approximate).
+    # 'exact' (admin picked it on the map), 'building' (on the residence's building),
+    # 'address' (an address point for its street number),
+    # or 'street' (estimated from the street address — distances are approximate).
     latitude = db.Column(db.Float, nullable=True)
     longitude = db.Column(db.Float, nullable=True)
     geo_precision = db.Column(db.String(20), nullable=True)
