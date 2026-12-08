@@ -501,11 +501,22 @@ DATABASE_URL
 SECRET_KEY
 JWT_SECRET_KEY
 MAIL_PASSWORD
+RESEND_API_KEY
+BREVO_API_KEY
 GOOGLE_CLIENT_SECRET
 REDIS_URL
 ```
 
 Production secrets should live in Railway, Vercel, or the hosting provider environment variable settings.
+
+### Email in production
+
+Registration and password resets send email, and registration is undone if the verification email can't be sent. Railway blocks outbound SMTP (ports 465/587) on its Free, Trial and Hobby plans, so Gmail SMTP fails there. Use an HTTPS email API instead. Set one key in Railway and it is used ahead of SMTP:
+
+- **Resend:** set `RESEND_API_KEY`, verify `oneapplyhub.co.za` under Domains (it gives DNS records to add), and set `MAIL_DEFAULT_SENDER` to `oneApplyHub <noreply@oneapplyhub.co.za>`.
+- **Brevo:** set `BREVO_API_KEY` and verify the sender address under Senders. A single verified address works without DNS changes.
+
+If neither key is set, the backend falls back to SMTP (`MAIL_USERNAME`, `MAIL_PASSWORD`), which works locally and on Railway's Pro plan.
 
 If a real secret is accidentally committed, delete it from the file, rotate the secret in the provider dashboard, and assume the old value is compromised.
 

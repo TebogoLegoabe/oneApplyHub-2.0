@@ -1,5 +1,20 @@
-import logging
+"""Outgoing email: verification codes and password resets.
 
+Three ways to send, tried in this order of configuration:
+
+- Resend (RESEND_API_KEY) and Brevo (BREVO_API_KEY) send over HTTPS. Use one of these
+  on Railway: its Free, Trial and Hobby plans block outbound SMTP (ports 465/587), so
+  SMTP fails there on every send.
+- SMTP via Flask-Mail (MAIL_USERNAME + MAIL_PASSWORD), for local development or a host
+  that allows SMTP.
+
+The sender is MAIL_DEFAULT_SENDER, e.g. "oneApplyHub <noreply@oneapplyhub.co.za>". It must
+be a domain (Resend) or sender address (Brevo) verified with the provider.
+"""
+import logging
+from email.utils import parseaddr
+
+import requests
 from flask import current_app
 from flask_mail import Message
 
@@ -7,10 +22,20 @@ from app import mail
 
 logger = logging.getLogger(__name__)
 
+RESEND_URL = 'https://api.resend.com/emails'
+BREVO_URL = 'https://api.brevo.com/v3/smtp/email'
+HTTP_TIMEOUT = 15  # seconds; a stuck provider must not hold the request open
 
 
-def _is_mail_configured() -> bool:
-    return bool(current_app.config.get('MAIL_USERNAME') and current_app.config.get('MAIL_PASSWORD'))
+def _transport():
+    config = current_app.config
+    if config.get('RESEND_API_KEY'):
+        return 'resend'
+    if config.get('BREVO_API_KEY'):
+        return 'brevo'
+    if config.get('MAIL_USERNAME') and config.get('MAIL_PASSWORD'):
+        return 'smtp'
+    return None
 
 
 def _sender() -> str:
@@ -18,6 +43,34 @@ def _sender() -> str:
         current_app.config.get('MAIL_DEFAULT_SENDER')
         or current_app.config.get('MAIL_USERNAME')
     )
+
+
+def _send_resend(to: str, subject: str, html: str) -> None:
+    response = requests.post(
+        RESEND_URL,
+        headers={'Authorization': f"Bearer {current_app.config['RESEND_API_KEY']}"},
+        json={'from': _sender(), 'to': [to], 'subject': subject, 'html': html},
+        timeout=HTTP_TIMEOUT,
+    )
+    if response.status_code >= 300:
+        raise RuntimeError(f'Resend answered {response.status_code}: {response.text[:300]}')
+
+
+def _send_brevo(to: str, subject: str, html: str) -> None:
+    name, address = parseaddr(_sender() or '')
+    sender = {'email': address, **({'name': name} if name else {})}
+    response = requests.post(
+        BREVO_URL,
+        headers={'api-key': current_app.config['BREVO_API_KEY'], 'accept': 'application/json'},
+        json={'sender': sender, 'to': [{'email': to}], 'subject': subject, 'htmlContent': html},
+        timeout=HTTP_TIMEOUT,
+    )
+    if response.status_code >= 300:
+        raise RuntimeError(f'Brevo answered {response.status_code}: {response.text[:300]}')
+
+
+def _send_smtp(to: str, subject: str, html: str) -> None:
+    mail.send(Message(subject=subject, sender=_sender(), recipients=[to], html=html))
 
 
 def _wrap(title: str, body: str) -> str:
@@ -34,20 +87,19 @@ def _wrap(title: str, body: str) -> str:
     """
 
 
+_SENDERS = {'resend': _send_resend, 'brevo': _send_brevo, 'smtp': _send_smtp}
+
+
 def _send(to: str, subject: str, html: str) -> bool:
-    if not _is_mail_configured():
-        logger.warning('Mail not configured — email not sent to %s | %s', to, subject)
+    transport = _transport()
+    if transport is None:
+        logger.warning('Mail not configured (set RESEND_API_KEY, BREVO_API_KEY or SMTP) — email not sent to %s | %s', to, subject)
         return False
     try:
-        mail.send(Message(
-            subject=subject,
-            sender=_sender(),
-            recipients=[to],
-            html=html,
-        ))
+        _SENDERS[transport](to, subject, html)
         return True
     except Exception:
-        logger.exception('Failed to send email to %s', to)
+        logger.exception('Failed to send email to %s via %s', to, transport)
         return False
 
 
