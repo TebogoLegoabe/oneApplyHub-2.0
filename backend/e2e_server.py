@@ -35,7 +35,8 @@ os.environ.update({
     'MAIL_PASSWORD': 'unused',
     'MAIL_DEFAULT_SENDER': 'noreply@example.test',
 })
-for key in ('REDIS_URL', 'CLOUDINARY_URL', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'):
+# No HTTPS mail keys either: they would bypass the suppressed SMTP and send real email.
+for key in ('REDIS_URL', 'CLOUDINARY_URL', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'RESEND_API_KEY', 'BREVO_API_KEY'):
     os.environ.pop(key, None)
 
 sys.path.insert(0, BASE_DIR)

@@ -66,6 +66,9 @@ class Config:
     MAIL_USERNAME = os.environ.get('MAIL_USERNAME')
     MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD')
     MAIL_DEFAULT_SENDER = os.environ.get('MAIL_DEFAULT_SENDER')
+    # HTTPS email APIs (app/mailer.py). Railway's Free/Trial/Hobby plans block SMTP, so set one.
+    RESEND_API_KEY = os.environ.get('RESEND_API_KEY')
+    BREVO_API_KEY = os.environ.get('BREVO_API_KEY')
 
     # -------------------------------------------------------------------------
     # Google OAuth
